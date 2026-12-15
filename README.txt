@@ -114,6 +114,53 @@ Teilnehmer installieren nichts.
     PDF-Export für Aufbau, Abbau oder beides zusammen.
 
 
+4a. BENACHRICHTIGUNGEN AUFS HANDY (PUSH) UND SPERRBILDSCHIRM
+-------------------------------------------------------------
+
+  Handys zeigen Benachrichtigungen einer Webseite nur über eine verschlüsselte
+  Verbindung (HTTPS) mit vertrauenswürdigem Zertifikat an. Der Event Manager
+  bringt dafür eine eigene, lokale Zertifizierungsstelle mit:
+
+  - HTTPS läuft automatisch auf demselben Port wie HTTP (z. B.
+    https://192.168.1.10:3000). Firewall und QR-Code bleiben gleich.
+  - Das Zertifikat wird beim ersten Start in EventManager_Data\config erzeugt
+    (ca-cert.pem / ca-key.pem) und bleibt gleich, solange dieser Ordner
+    erhalten bleibt. ca-key.pem niemals weitergeben.
+  - Es gilt nur für private Netzwerkadressen (192.168.x.x, 10.x.x.x,
+    172.16–31.x.x) und *.local – nicht für Internetseiten.
+
+  Einrichtung je Handy (einmalig, ca. 2 Minuten):
+    App öffnen -> Startseite "Benachrichtigungen aufs Handy: Einrichten"
+    (oder Profil-Symbol -> Benachrichtigungen). Die App führt Schritt für
+    Schritt durch: Zertifikat laden und installieren, "Prüfen und wechseln",
+    Benachrichtigungen erlauben. Danach wechselt die App beim Öffnen über die
+    normale Adresse/QR-Code automatisch auf die sichere Verbindung.
+
+  Was dann passiert:
+    - Meldung bei neuen Ankündigungen, Änderungen am Zeitplan, am Auf-/Abbau-
+      plan, an Ansprechpartnern und bei neuen Aufgaben für die Person.
+      Chat-Nachrichten optional (standardmäßig aus).
+    - "Aktuelle Aufgabe": stille, dauerhafte Benachrichtigung mit dem, was
+      gerade läuft (eigene Auf-/Abbauaufgabe hat Vorrang, sonst der aktuelle
+      Programmpunkt, sonst der nächste Termin). Sie erscheint in der
+      Benachrichtigungsleiste und auf dem Sperrbildschirm und wird
+      aktualisiert, wenn sich etwas ändert.
+
+  WICHTIGE GRENZEN (technisch bedingt, ohne Internet nicht lösbar):
+    - Es gibt keinen Push-Dienst (Google/Apple brauchen Internet). Meldungen
+      kommen nur, solange der Browser bzw. die App im Hintergrund noch läuft.
+      Wird sie vom Handy beendet oder aus der App-Liste gewischt, kommen erst
+      wieder Meldungen, wenn sie geöffnet wird. Android: Akku-Optimierung für
+      Chrome ausschalten verbessert das deutlich.
+    - iPhone: Benachrichtigungen gibt es nur, wenn die Seite über "Teilen ->
+      Zum Home-Bildschirm" als App hinzugefügt wurde (ab iOS 16.4) – dort ist
+      eine neue Anmeldung nötig. Eine dauerhafte Anzeige auf dem Sperrbild-
+      schirm (wie "Live-Aktivitäten") ist auf dem iPhone ohne App-Store-App
+      nicht möglich.
+    - Nach der Veranstaltung das Zertifikat auf den Handys wieder entfernen:
+      iPhone: Einstellungen -> Allgemein -> VPN und Geräteverwaltung.
+      Android: Einstellungen -> nach "Nutzerzertifikate" suchen.
+
 5. FEHLERBEHEBUNG
 -----------------
 

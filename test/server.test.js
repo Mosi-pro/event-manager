@@ -452,3 +452,76 @@ test('PDF-Export: Zeitplan und Auf-/Abbauplan für Teilnehmer und Admin', async 
   assert.equal((await get('/api/pdf/zeitplan?day=99', p.token)).status, 400);
   assert.equal((await get('/api/pdf/aufbau-abbau?phase=umbau', p.token)).status, 400);
 });
+
+test('HTTPS auf demselben Port: lokale CA, Zertifikat-Download, Name Constraints, Socket.IO über wss', async () => {
+  const https = require('https');
+  const tlsCerts = require('../server/tls');
+  const port = srv.config.port;
+  const ca = fs.readFileSync(path.join(srv.paths.config, 'ca-cert.pem'));
+  const { X509Certificate } = require('crypto');
+  // Electrons Node nutzt BoringSSL, dessen TLS-Client keine IP-Name-Constraints
+  // prüfen kann ("unsupported name constraint type"). Die Handys (Chrome/Android,
+  // iOS) prüfen selbst; der Electron-Hauptprozess ist nie Client des eigenen HTTPS.
+  // Unter Electron wird die Kette daher hier im Test manuell geprüft.
+  const boring = !!process.versions.electron;
+  const tlsOpts = boring ? { rejectUnauthorized: false } : { ca };
+  const checkChain = (sock) => {
+    const leaf = new X509Certificate(sock.getPeerX509Certificate().raw);
+    assert.ok(leaf.checkIssued(new X509Certificate(ca)), 'Serverzertifikat stammt von der lokalen CA');
+    assert.ok(leaf.verify(new X509Certificate(ca).publicKey));
+  };
+  const get = (url, opts = {}) => new Promise((resolve, reject) => {
+    https.get(url, { ...tlsOpts, agent: false, ...opts }, (r) => {
+      if (boring) checkChain(r.socket);
+      const chunks = [];
+      r.on('data', (c) => chunks.push(c));
+      r.on('end', () => resolve({ status: r.statusCode, headers: r.headers, body: Buffer.concat(chunks) }));
+    }).on('error', reject);
+  });
+
+  // HTTPS mit vertrauter CA; HTTP funktioniert parallel auf demselben Port
+  const info = await get(`https://127.0.0.1:${port}/api/tls`);
+  assert.equal(info.status, 200);
+  const t = JSON.parse(info.body);
+  assert.equal(t.available, true);
+  assert.equal(t.secure, true);
+  assert.match(t.fingerprint, /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/);
+  assert.equal((await http('/api/tls')).data.secure, false);
+
+  // Ohne installierte CA wird die Verbindung abgelehnt
+  await assert.rejects(get(`https://127.0.0.1:${port}/api/info`, { ca: undefined, rejectUnauthorized: true }), /self.signed|SELF_SIGNED|unable to verify|unsupported name constraint/i);
+
+  // Zertifikat-Download (DER) entspricht der CA
+  const dl = await fetch(`${base}/zertifikat/eventmanager-ca.crt`);
+  assert.equal(dl.status, 200);
+  assert.equal(dl.headers.get('content-type'), 'application/x-x509-ca-cert');
+  const der = Buffer.from(await dl.arrayBuffer());
+  assert.equal(new (require('crypto').X509Certificate)(der).fingerprint256, t.fingerprint);
+
+  // Socket.IO über wss
+  const p = await join('Wanda', 'TECHNIK', 'dev-wanda');
+  const s = io(`https://127.0.0.1:${port}`, { auth: { token: p.token }, transports: ['websocket'], ...tlsOpts, reconnection: false, forceNew: true });
+  await new Promise((resolve, reject) => { s.once('connect', resolve); s.once('connect_error', reject); });
+  const r = await emit(s, 'chat:send', { body: 'über https', clientId: 'tls-1' });
+  assert.equal(r.ok, true);
+  s.close();
+
+  // Zertifikat nur für private Adressen; CA verweigert fremde Namen (Name Constraints)
+  assert.equal(tlsCerts.isPermittedIp('192.168.1.10'), true);
+  assert.equal(tlsCerts.isPermittedIp('10.1.2.3'), true);
+  assert.equal(tlsCerts.isPermittedIp('172.20.0.1'), true);
+  assert.equal(tlsCerts.isPermittedIp('8.8.8.8'), false);
+  const caObj = { keyPem: fs.readFileSync(path.join(srv.paths.config, 'ca-key.pem'), 'utf8'), certPem: ca.toString() };
+  const sc = tlsCerts.createServerCert(caObj, { ips: ['192.168.50.2', '8.8.8.8'], dnsNames: ['event-manager.local'] });
+  assert.deepEqual(sc.ips, ['192.168.50.2', '127.0.0.1']);
+  const x = new (require('crypto').X509Certificate)(sc.cert);
+  assert.ok(x.checkIssued(new (require('crypto').X509Certificate)(ca)));
+  assert.ok(x.verify(new (require('crypto').X509Certificate)(ca).publicKey));
+  assert.ok(x.subjectAltName.includes('IP Address:192.168.50.2'));
+  assert.ok(!x.subjectAltName.includes('8.8.8.8'));
+
+  // Die CA bleibt über Neustarts gleich (Handys müssen nicht neu installieren)
+  const fp1 = srv.tlsInfo().fingerprint;
+  const again = tlsCerts.loadOrCreateCa(srv.paths.config);
+  assert.equal(tlsCerts.fingerprint(again), fp1);
+});

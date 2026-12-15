@@ -2,6 +2,8 @@
 const fs = require('fs');
 const path = require('path');
 const http = require('http');
+const https = require('https');
+const net = require('net');
 const { EventEmitter } = require('events');
 const express = require('express');
 const { Server: IOServer } = require('socket.io');
@@ -16,6 +18,7 @@ const { listIPv4, primaryIPv4 } = require('./network');
 const sec = require('./security');
 const { mountAdminRoutes } = require('./admin-routes');
 const { schedulePdf, crewPdf } = require('./pdf');
+const tlsCerts = require('./tls');
 
 const MAX_MESSAGE_LENGTH = 1000;
 const DEFAULT_CONFIG = {
@@ -47,7 +50,11 @@ class EventServer extends EventEmitter {
     this.dbFile = path.join(this.paths.database, 'eventmanager.sqlite');
     this.configFile = path.join(this.paths.config, 'config.json');
     this.logger = new Logger(this.paths.logs);
-    this.httpServer = null;
+    this.httpServer = null; // lauschender Server (HTTP und HTTPS auf demselben Port)
+    this.webServer = null; // HTTP-Verarbeitung (Express + Socket.IO)
+    this.secureServer = null; // TLS-Verarbeitung, leitet an webServer weiter
+    this.ca = null;
+    this.serverCert = null;
     this.io = null;
     this.state = 'stopped'; // stopped | starting | running | stopping | error
     this.lastError = null;
@@ -75,6 +82,9 @@ class EventServer extends EventEmitter {
     try { this.backups.create('startup'); } catch (e) { this.logger.error('Startsicherung fehlgeschlagen: ' + e.message); }
     this.backups.schedule(this.config.backupIntervalMinutes);
     this.currentIps = listIPv4();
+    try {
+      this.ca = tlsCerts.loadOrCreateCa(this.paths.config, this.logger);
+    } catch (e) { this.logger.error('HTTPS nicht verfügbar (Zertifikat): ' + e.message); this.ca = null; }
     this.ipWatch = setInterval(() => this.checkIpChange(), 5000);
     if (this.ipWatch.unref) this.ipWatch.unref();
     this.revalidateTimer = setInterval(() => this.revalidateSockets(), 30000);
@@ -117,7 +127,7 @@ class EventServer extends EventEmitter {
     this.writeConfig(next);
     this.backups.keepAuto = next.backupKeep;
     this.backups.schedule(next.backupIntervalMinutes);
-    if (mdnsChanged && this.state === 'running') this.restartMdns();
+    if (mdnsChanged && this.state === 'running') { this.restartMdns(); this.refreshServerCert(); }
     this.emitStatus();
     return { config: next, portChanged };
   }
@@ -157,6 +167,7 @@ class EventServer extends EventEmitter {
     if (a !== b) {
       this.currentIps = next;
       this.logger.info(`Netzwerkänderung erkannt. IPv4: ${a || 'keine'}`);
+      if (this.state === 'running') this.refreshServerCert();
       this.emitStatus();
     }
   }
@@ -173,6 +184,7 @@ class EventServer extends EventEmitter {
     const portPart = port === 80 ? '' : `:${port}`;
     return {
       primary: `http://${ip}${portPart}`,
+      secure: this.ca ? `https://${ip}:${port}` : null,
       admin: `http://${ip}${portPart}/admin`,
       local: `http://localhost${portPart}`,
       localAdmin: `http://localhost${portPart}/admin`,
@@ -212,6 +224,7 @@ class EventServer extends EventEmitter {
       counts,
       adminConfigured: this.repo ? this.repo.isAdminConfigured() : false,
       mdnsActive: !!(this.mdns && this.mdns.active),
+      tls: this.tlsInfo(),
       event: this.repo ? this.repo.getEvent() : null,
       database: this.db ? {
         file: this.dbFile,
@@ -239,6 +252,32 @@ class EventServer extends EventEmitter {
     }, 100);
   }
 
+  // ---- HTTPS ---------------------------------------------------------------
+  makeServerCert() {
+    const ips = this.currentIps.map((x) => x.address);
+    const dnsNames = this.config.mdns ? [`${this.config.hostname}.local`] : [];
+    const sc = tlsCerts.createServerCert(this.ca, { ips, dnsNames });
+    this.serverCert = { ips: sc.ips, dnsNames: sc.dnsNames, createdAt: Date.now() };
+    const skipped = ips.filter((ip) => !sc.ips.includes(ip));
+    if (skipped.length) this.logger.warn(`HTTPS gilt nicht für öffentliche Adresse(n): ${skipped.join(', ')}`);
+    return sc;
+  }
+
+  refreshServerCert() {
+    if (!this.ca || !this.secureServer) return;
+    try {
+      const sc = this.makeServerCert();
+      this.secureServer.setSecureContext({ key: sc.key, cert: sc.cert + this.ca.certPem });
+      this.logger.info(`HTTPS-Zertifikat erneuert für: ${sc.ips.join(', ')}`);
+    } catch (e) { this.logger.error('HTTPS-Zertifikat konnte nicht erneuert werden: ' + e.message); }
+  }
+
+  tlsInfo() {
+    if (!this.ca) return null;
+    if (!this._tlsInfo) this._tlsInfo = { name: tlsCerts.caName(this.ca), fingerprint: tlsCerts.fingerprint(this.ca) };
+    return { ...this._tlsInfo, active: !!this.secureServer, ips: this.serverCert ? this.serverCert.ips : [] };
+  }
+
   // ---- HTTP-Server ---------------------------------------------------------
   buildApp() {
     const app = express();
@@ -248,9 +287,12 @@ class EventServer extends EventEmitter {
       res.setHeader('X-Content-Type-Options', 'nosniff');
       res.setHeader('Referrer-Policy', 'no-referrer');
       res.setHeader('X-Frame-Options', 'DENY');
+      // Die HTTP-Seite darf prüfen, ob die HTTPS-Variante desselben Servers vertraut wird
+      const host = String(req.headers.host || '').toLowerCase();
+      const secureSelf = /^[a-z0-9.\-]+(:\d{1,5})?$/.test(host) ? ` https://${host}` : '';
       res.setHeader('Content-Security-Policy',
-        "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; " +
-        "connect-src 'self' ws: wss:; script-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'");
+        "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; worker-src 'self'; manifest-src 'self'; " +
+        `connect-src 'self' ws: wss:${secureSelf}; script-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'`);
       next();
     });
     app.use('/api', express.json({ limit: '200kb' }));
@@ -260,6 +302,15 @@ class EventServer extends EventEmitter {
     mountAdminRoutes(app, this);
 
     app.use('/api', (req, res) => res.status(404).json({ error: 'Nicht gefunden' }));
+
+    // CA-Zertifikat zum Installieren auf den Handys (DER-Format, von iOS und Android akzeptiert)
+    app.get('/zertifikat/eventmanager-ca.crt', (req, res) => {
+      if (!this.ca) return res.status(404).type('text').send('HTTPS ist nicht verfügbar');
+      res.setHeader('Content-Type', 'application/x-x509-ca-cert');
+      res.setHeader('Content-Disposition', 'attachment; filename="EventManager-Zertifikat.crt"');
+      res.setHeader('Cache-Control', 'no-store');
+      res.end(tlsCerts.caDer(this.ca));
+    });
 
     // Statische Web-App (vollständig lokal, keine CDNs)
     app.use('/assets', express.static(path.join(this.publicDir, 'assets'), { immutable: true, maxAge: '365d', fallthrough: false }));
@@ -290,13 +341,38 @@ class EventServer extends EventEmitter {
     this.lastError = null;
     this.emitStatus();
     const app = this.buildApp();
-    const server = http.createServer(app);
-    server.keepAliveTimeout = 30000;
-    server.on('connection', (sock) => {
+    const web = http.createServer(app);
+    web.keepAliveTimeout = 30000;
+    // HTTPS: TLS wird hier entschlüsselt, Anfragen laufen danach durch denselben
+    // HTTP-Server (Express + Socket.IO) wie unverschlüsselte Verbindungen.
+    let secure = null;
+    if (this.ca) {
+      try {
+        const sc = this.makeServerCert();
+        secure = https.createServer({ key: sc.key, cert: sc.cert + this.ca.certPem });
+        secure.keepAliveTimeout = 30000;
+        secure.on('request', (req, res) => web.emit('request', req, res));
+        secure.on('upgrade', (req, sock, head) => web.emit('upgrade', req, sock, head));
+        secure.on('tlsClientError', () => { /* z. B. Zertifikat (noch) nicht vertraut */ });
+      } catch (e) { this.logger.error('HTTPS deaktiviert: ' + e.message); secure = null; }
+    }
+    // Ein Port für beide Protokolle: das erste Byte einer TLS-Verbindung ist 0x16.
+    const server = net.createServer((sock) => {
       this.connections.add(sock);
       sock.on('close', () => this.connections.delete(sock));
+      sock.on('error', () => { /* Verbindungsabbruch */ });
+      sock.setTimeout(15000, () => sock.destroy());
+      sock.once('data', (buf) => {
+        sock.setTimeout(0);
+        sock.pause();
+        sock.unshift(buf);
+        const target = buf[0] === 0x16 && secure ? secure : web;
+        target.emit('connection', sock);
+        process.nextTick(() => sock.resume());
+      });
     });
-    this.io = new IOServer(server, {
+    server.address = server.address.bind(server);
+    this.io = new IOServer(web, {
       serveClient: false,
       pingInterval: 20000,
       pingTimeout: 25000,
@@ -326,6 +402,8 @@ class EventServer extends EventEmitter {
     }
     server.on('error', (e) => this.logger.error('HTTP-Serverfehler: ' + e.message));
     this.httpServer = server;
+    this.webServer = web;
+    this.secureServer = secure;
     this.state = 'running';
     this.startedAt = Date.now();
     this.currentIps = listIPv4();
@@ -353,6 +431,8 @@ class EventServer extends EventEmitter {
     this.connections.clear();
     this.io = null;
     this.httpServer = null;
+    this.webServer = null;
+    this.secureServer = null;
     this.online.clear();
     this.adminSockets.clear();
     this.db.saveNow();
@@ -438,6 +518,14 @@ class EventServer extends EventEmitter {
     r.get('/info', (req, res) => {
       const ev = this.repo.getEvent();
       res.json({ eventName: ev.name, subtitle: ev.subtitle, timezone: ev.timezone, serverTime: Date.now(), adminConfigured: this.repo.isAdminConfigured() });
+    });
+
+    // Angaben zum HTTPS-Zertifikat (für die Einrichtung der Benachrichtigungen)
+    r.get('/tls', (req, res) => {
+      const t = this.tlsInfo();
+      const host = String(req.headers.host || '').replace(/:\d+$/, '').replace(/^\[|\]$/g, '').toLowerCase();
+      const covered = !!(this.serverCert && (this.serverCert.ips.includes(host) || this.serverCert.dnsNames.includes(host)));
+      res.json({ available: !!(t && t.active) && covered, hostCovered: covered, secure: !!req.socket.encrypted, name: t ? t.name : null, fingerprint: t ? t.fingerprint : null, certUrl: '/zertifikat/eventmanager-ca.crt' });
     });
 
     r.post('/join', (req, res, next) => {

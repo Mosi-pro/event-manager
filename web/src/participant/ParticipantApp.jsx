@@ -10,6 +10,11 @@ import ScheduleView from './Schedule.jsx';
 import ContactsView from './Contacts.jsx';
 import ChatView, { useChat } from './Chat.jsx';
 import CrewView from './Crew.jsx';
+import NotifyView, { useNotifications, useSecureUpgrade, clearNotifications } from './Notify.jsx';
+import { adoptHandover } from '../lib/notify.js';
+
+// Beim Wechsel auf HTTPS mitgebrachte Sitzung übernehmen (vor dem ersten Rendern)
+adoptHandover();
 
 const VIEWS = [
   { id: 'home', path: '/', label: 'Übersicht', icon: 'grid' },
@@ -18,10 +23,13 @@ const VIEWS = [
   { id: 'contacts', path: '/kontakte', label: 'Ansprechpartner', icon: 'users' },
   { id: 'crew', path: '/aufbau-abbau', label: 'Auf- & Abbau', icon: 'wrench' },
 ];
+// Seiten ohne eigenen Navigationseintrag
+const EXTRA_VIEWS = [{ id: 'notify', path: '/benachrichtigungen', label: 'Benachrichtigungen' }];
+const ALL_VIEWS = [...VIEWS, ...EXTRA_VIEWS];
 
 function viewFromPath() {
   const p = window.location.pathname.replace(/\/+$/, '') || '/';
-  return (VIEWS.find((v) => v.path === p) || VIEWS[0]).id;
+  return (ALL_VIEWS.find((v) => v.path === p) || VIEWS[0]).id;
 }
 
 const REVOKE_TEXT = {
@@ -38,6 +46,7 @@ export default function ParticipantApp() {
   const [loginNotice, setLoginNotice] = useState('');
 
   const logout = useCallback((reason, message) => {
+    clearNotifications();
     storage.del('em_token');
     setToken(null);
     setLoginNotice(message || REVOKE_TEXT[reason] || '');
@@ -59,6 +68,7 @@ function Session({ token, onLogout }) {
   const [socket, setSocket] = useState(null);
   const [error, setError] = useState('');
   const refetchTimer = useRef(null);
+  useSecureUpgrade(token);
 
   const handleApiError = useCallback((e) => {
     if (e.status === 401 || e.status === 403) {
@@ -147,13 +157,15 @@ function Session({ token, onLogout }) {
     return () => window.removeEventListener('popstate', onPop);
   }, []);
 
-  const go = (id) => {
-    const v = VIEWS.find((x) => x.id === id);
+  const go = useCallback((id) => {
+    const v = ALL_VIEWS.find((x) => x.id === id);
     if (!v) return;
     if (window.location.pathname !== v.path) window.history.pushState({}, '', v.path);
     setView(id);
     if (id !== 'chat') window.scrollTo({ top: 0 });
-  };
+  }, []);
+
+  const notify = useNotifications({ socket, state, me: me || (state && state.me), go });
 
   const doLogout = async () => {
     try { await api('/api/logout', { method: 'POST', token }); } catch (_) { /* offline: lokal abmelden */ }
@@ -206,7 +218,7 @@ function Session({ token, onLogout }) {
               <span className={`dot ${conn === 'online' ? 'green' : 'orange'}`} style={{ width: 6, height: 6, boxShadow: 'none' }} />
               {online} online
             </span>
-            <ProfileMenu me={ctx.me} onLogout={doLogout} />
+            <ProfileMenu me={ctx.me} onLogout={doLogout} onNotify={() => go('notify')} />
           </div>
         </div>
       </header>
@@ -217,6 +229,7 @@ function Session({ token, onLogout }) {
         {view === 'chat' && <ChatView ctx={ctx} />}
         {view === 'contacts' && <ContactsView ctx={ctx} full />}
         {view === 'crew' && <CrewView ctx={ctx} />}
+        {view === 'notify' && <NotifyView ctx={ctx} notify={notify} />}
       </main>
 
       <nav className="tabbar" aria-label="Navigation">
@@ -231,7 +244,7 @@ function Session({ token, onLogout }) {
   );
 }
 
-function ProfileMenu({ me, onLogout }) {
+function ProfileMenu({ me, onLogout, onNotify }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
   useEffect(() => {
@@ -254,7 +267,8 @@ function ProfileMenu({ me, onLogout }) {
             <span className="chip">{me.group}</span>
             <span className={`chip ${me.canWrite ? 'green' : ''}`}>{me.canWrite ? 'Chat: schreiben' : (me.canRead ? 'Chat: nur lesen' : 'Kein Chat-Zugriff')}</span>
           </div>
-          <button className="btn block sm mt-16" onClick={onLogout}><Icon name="logout" size={16} />Abmelden / neu anmelden</button>
+          <button className="btn block sm mt-16" onClick={() => { setOpen(false); onNotify(); }}><Icon name="bell" size={16} />Benachrichtigungen</button>
+          <button className="btn block sm mt-8" onClick={onLogout}><Icon name="logout" size={16} />Abmelden / neu anmelden</button>
         </div>
       ) : null}
     </div>

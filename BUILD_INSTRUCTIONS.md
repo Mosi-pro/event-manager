@@ -88,7 +88,7 @@ npm run dev:web           # Vite-Dev-Server mit Hot-Reload (Proxy auf localhost:
 ```
 
 ```bash
-npm test                  # Integrationstests (21 Tests) mit dem installierten Node
+npm test                  # Integrationstests (22 Tests) mit dem installierten Node
 npm run test:electron     # dieselben Tests mit der Node-Version aus Electron (= Laufzeit der EXE)
 ```
 
@@ -125,6 +125,29 @@ Für Tests lässt sich das Datenverzeichnis mit der Umgebungsvariable `EM_DATA_D
 
 Code-Signierung: nicht konfiguriert (SmartScreen-Hinweis beim ersten Start). Mit Zertifikat über
 `CSC_LINK`/`CSC_KEY_PASSWORD` gemäß electron-builder-Dokumentation.
+
+## HTTPS und Benachrichtigungen
+
+- `server/tls.js`: lokale CA (RSA 2048, 10 Jahre, `pathlen:0`, Name Constraints auf private
+  IPv4-Bereiche sowie `local`/`localhost`, nicht kritisch markiert) und Serverzertifikat
+  (397 Tage, SAN = aktuelle private IPv4-Adressen + `127.0.0.1` + `localhost` + `<hostname>.local`).
+  Erzeugt mit `node-forge` (reines JavaScript) und Node-`crypto` für die Schlüssel. Bei
+  IP-Wechsel wird das Serverzertifikat per `setSecureContext` ausgetauscht.
+- Ein Port für HTTP und HTTPS: `net.Server` prüft das erste Byte (0x16 = TLS-Handshake) und
+  übergibt die Verbindung an den HTTP- bzw. HTTPS-Server; HTTPS-Anfragen laufen danach
+  durch denselben Express-/Socket.IO-Server.
+- `GET /zertifikat/eventmanager-ca.crt` (DER), `GET /api/tls` (Fingerabdruck, ob die
+  aufgerufene Adresse im Zertifikat enthalten ist).
+- Web-App: `web/public/sw.js` (Service Worker, nur `notificationclick`, kein Caching),
+  `manifest.webmanifest`, `web/src/lib/notify.js`, `web/src/participant/Notify.jsx`.
+  Die Sitzung wird beim Wechsel auf HTTPS im URL-Fragment übergeben (nicht an den Server
+  gesendet) und sofort aus der Adresse entfernt.
+- Kein Web-Push (würde Push-Dienste im Internet benötigen): Benachrichtigungen werden von
+  der laufenden Seite über `ServiceWorkerRegistration.showNotification` erzeugt.
+
+Hinweis Test: Electrons Node (BoringSSL) kann als TLS-*Client* keine IP-Name-Constraints
+prüfen; der Test prüft die Zertifikatskette unter Electron daher manuell. Der Electron-
+Hauptprozess ist nie Client des eigenen HTTPS-Servers.
 
 ## Konfiguration (`EventManager_Data/config/config.json`)
 
@@ -165,7 +188,8 @@ Duplikatschutz, Rate-Limits, Nachsynchronisierung nach Wiederverbindung, soforti
 Rechteänderungen/Deaktivierung, Sperren, Zeitplan, Ansprechpartner, Ankündigungen, Moderation,
 Sicherung/Wiederherstellung, Persistenz über Neustart, Start/Stopp, belegter Port,
 Auf-/Abbau-Aufgaben (Validierung, Zuweisung, Benachrichtigung, Löschen von Teilnehmern),
-PDF-Export (Teilnehmer/Admin, ohne Token abgelehnt).
+PDF-Export (Teilnehmer/Admin, ohne Token abgelehnt), HTTPS auf demselben Port (CA, Download,
+Name Constraints, Socket.IO über wss).
 
 Zusätzlich manuell/automatisiert in dieser Build-Umgebung geprüft: Desktop-App unter Linux (Start,
 Ersteinrichtung, Serverstart, QR, Live-Teilnehmerzahl, Admin-Fenster, Stopp, Beenden), gepackte
@@ -174,5 +198,7 @@ im Browser (iPhone-/Android-Emulation), keine externen Netzwerkzugriffe von Web-
 
 **Nicht verifiziert** (in der Linux-Build-Umgebung nicht möglich): tatsächliche Ausführung der
 Windows-EXE auf Windows, Windows-Firewall-Dialog und -Regel, Zugriff von echten iPhones/Android-Geräten
-im WLAN, mDNS-Auflösung auf echten Geräten. Die Windows-EXE wurde statisch geprüft (PE32+ x64-GUI,
+im WLAN, mDNS-Auflösung auf echten Geräten, Zertifikatsinstallation und Benachrichtigungen auf echten
+Android-Handys und iPhones (im Test: Chromium mit installiertem Zertifikat unter Linux – Wechsel auf
+HTTPS, Erlaubnis, alle Benachrichtigungsarten und die Anzeige der aktuellen Aufgabe geprüft). Die Windows-EXE wurde statisch geprüft (PE32+ x64-GUI,
 Icon und Versionsinfo eingebettet, vollständiger App-Inhalt im asar-Archiv).
