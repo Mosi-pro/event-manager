@@ -10,10 +10,10 @@
   "scripts": {
     "build:web": "vite build --config web/vite.config.js",
     "dev:web": "vite --config web/vite.config.js",
-    "server": "node server/standalone.js",
-    "start": "electron .",
-    "test": "node --test test/",
-    "dist:win": "npm run build:web && electron-builder --win dir --x64 && node scripts/package-win.js",
+    "server": "node server/standalone.js --port 3000",
+    "start": "npm run build:web && electron .",
+    "test": "npm run build:web && node --test test/*.test.js",
+    "dist:win": "npm run build:web && electron-builder --win dir portable --x64 && node scripts/package-win.js",
     "dist:linux": "npm run build:web && electron-builder --linux dir"
   },
   "dependencies": {
@@ -32,5 +32,46 @@
     "react-dom": "^19.3.1",
     "socket.io-client": "^4.8.4",
     "vite": "^8.4.4"
+  },
+  "build": {
+    "appId": "local.eventmanager.desktop",
+    "productName": "EventManager",
+    "executableName": "EventManager",
+    "copyright": "Event Manager",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "package.json",
+      "electron/**/*",
+      "server/**/*",
+      "web/dist/**/*",
+      "!**/*.map"
+    ],
+    "asar": true,
+    "electronLanguages": [
+      "de",
+      "en-US"
+    ],
+    "win": {
+      "icon": "build/icon.png",
+      "target": [
+        "dir",
+        "portable"
+      ],
+      "signAndEditExecutable": true
+    },
+    "portable": {
+      "artifactName": "EventManager.exe",
+      "unpackDirName": "EventManager"
+    },
+    "linux": {
+      "icon": "build/icon.png",
+      "target": [
+        "dir"
+      ],
+      "category": "Utility"
+    }
   }
 }

@@ -24,6 +24,7 @@ const DEFAULT_CONFIG = {
   preferredIp: '',
   backupIntervalMinutes: 15,
   backupKeep: 48,
+  autoStart: false,
 };
 
 /**
@@ -31,7 +32,7 @@ const DEFAULT_CONFIG = {
  * kann aber auch eigenständig mit Node.js laufen (server/standalone.js).
  */
 class EventServer extends EventEmitter {
-  constructor({ dataDir, publicDir }) {
+  constructor({ dataDir, publicDir, limits = {} }) {
     super();
     this.dataDir = dataDir;
     this.publicDir = publicDir || path.join(__dirname, 'public');
@@ -56,7 +57,7 @@ class EventServer extends EventEmitter {
     this.ipWatch = null;
     this.currentIps = [];
     this.mdns = null;
-    this.joinLimiter = new sec.RateLimiter({ windowMs: 60000, max: 12 });
+    this.joinLimiter = new sec.RateLimiter({ windowMs: 60000, max: limits.joinPerMinute || 12 });
     this.loginLimiter = new sec.RateLimiter({ windowMs: 5 * 60000, max: 8 });
     this.chatLimiter = new sec.RateLimiter({ windowMs: 10000, max: 6 });
     this.chatLimiterLong = new sec.RateLimiter({ windowMs: 60000, max: 25 });
@@ -105,6 +106,7 @@ class EventServer extends EventEmitter {
       next.hostname = h;
     }
     if (patch.mdns !== undefined) next.mdns = !!patch.mdns;
+    if (patch.autoStart !== undefined) next.autoStart = !!patch.autoStart;
     if (patch.preferredIp !== undefined) next.preferredIp = String(patch.preferredIp || '');
     if (patch.backupIntervalMinutes !== undefined) next.backupIntervalMinutes = sec.cleanInt(patch.backupIntervalMinutes, { min: 0, max: 1440, field: 'Sicherungsintervall' });
     if (patch.backupKeep !== undefined) next.backupKeep = sec.cleanInt(patch.backupKeep, { min: 1, max: 1000, field: 'Anzahl Sicherungen' });
@@ -226,9 +228,10 @@ class EventServer extends EventEmitter {
   }
 
   emitStatus() {
-    if (this._statusTimer) return;
+    if (this._statusTimer || this.closed) return;
     this._statusTimer = setTimeout(() => {
       this._statusTimer = null;
+      if (this.closed || !this.db || !this.db.db) return;
       const st = this.status();
       this.emit('status', st);
       if (this.io) this.io.of('/admin').emit('stats', st);
@@ -369,6 +372,9 @@ class EventServer extends EventEmitter {
     try { await this.stop(); } catch (e) { this.logger.error(e.message); }
     clearInterval(this.ipWatch);
     clearInterval(this.revalidateTimer);
+    this.closed = true;
+    clearTimeout(this._statusTimer);
+    this._statusTimer = null;
     if (this.backups) {
       try { this.backups.create('shutdown'); } catch (e) { this.logger.error('Abschlusssicherung fehlgeschlagen: ' + e.message); }
       this.backups.stop();

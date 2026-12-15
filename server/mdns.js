@@ -26,7 +26,7 @@ class MdnsResponder {
         this.active = false;
       });
       this.mdns.on('warning', () => {});
-      this.mdns.on('ready', () => { this.active = true; this.logger.info(`Lokaler Hostname aktiv: http://${this.fqdn}`); });
+      this.mdns.on('ready', () => { this.active = true; this.logger.info(`Lokaler Hostname aktiv: ${this.fqdn}`); });
       this.mdns.on('query', (q, rinfo) => {
         for (const question of q.questions || []) {
           const name = String(question.name || '').toLowerCase();

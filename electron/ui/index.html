@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; font-src 'self'; script-src 'self'" />
+  <title>Event Manager</title>
+  <link rel="stylesheet" href="ui.css" />
+</head>
+<body>
+  <div class="shell">
+    <!-- Linke Spalte: Steuerung -->
+    <aside class="side">
+      <div class="brand">
+        <svg class="logo" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M5 13 13 5"/><path d="M5 20 20 5"/><path d="M5 27 27 5"/><path d="M12 27 27 12"/><path d="M19 27 27 19"/></svg>
+        <div>
+          <div class="brand-name">Event Manager</div>
+          <div class="dim tiny" id="version"></div>
+        </div>
+      </div>
+
+      <section class="card status-card" id="statusCard">
+        <div class="row"><span class="dot" id="statusDot"></span><span class="label" id="statusLabel">Server gestoppt</span></div>
+        <div class="status-title" id="statusTitle">Bereit zum Start</div>
+        <div class="dim small" id="statusSub">Daten und Konfiguration geladen.</div>
+        <div class="error-box hidden" id="errorBox"></div>
+        <button class="btn primary block big" id="btnToggle">Server starten</button>
+      </section>
+
+      <section class="card">
+        <div class="h2">Verbindung</div>
+        <label class="field"><span>Port</span><input class="input" id="port" type="number" min="1024" max="65535" /></label>
+        <label class="field"><span>Netzwerkadresse für QR-Code</span><select class="select" id="ipSelect"></select></label>
+        <label class="row toggle-row"><span class="switch"><input type="checkbox" id="autoStart" /><span class="track"></span><span class="thumb"></span></span><span class="small">Server beim Programmstart automatisch starten</span></label>
+        <div class="fw hidden" id="fwBox">
+          <div class="row-between"><span class="small" id="fwText">Windows-Firewall wird geprüft …</span></div>
+          <button class="btn sm block" id="btnFirewall">Firewall-Freigabe einrichten</button>
+        </div>
+      </section>
+
+      <div class="side-actions">
+        <button class="btn block" id="btnAdmin" disabled>Admin-Bereich öffnen</button>
+        <button class="btn block ghost" id="btnBrowser" disabled>Teilnehmer-Ansicht im Browser</button>
+        <button class="btn block ghost" id="btnDataDir">Datenordner öffnen</button>
+      </div>
+    </aside>
+
+    <!-- Hauptbereich -->
+    <main class="main">
+      <div class="banner hidden" id="setupBanner">
+        <div>
+          <div class="h2">Ersteinrichtung: Admin-Code festlegen</div>
+          <div class="dim small">Der Admin-Code schützt den Verwaltungsbereich. Er wird nur als sicherer Hash gespeichert.</div>
+        </div>
+        <button class="btn primary" id="btnSetup">Jetzt festlegen</button>
+      </div>
+
+      <div class="head">
+        <div>
+          <div class="label" id="eventName">–</div>
+          <h1 class="display">Zugang für Teilnehmer</h1>
+        </div>
+      </div>
+
+      <div class="grid">
+        <section class="card access">
+          <div class="qr-wrap"><div class="qr" id="qrBox"><div class="qr-empty" id="qrEmpty">QR-Code erscheint nach dem Serverstart</div><img id="qrImg" alt="QR-Code" class="hidden" /></div></div>
+          <div class="access-info">
+            <div class="label">Adresse im WLAN</div>
+            <div class="url" id="url">–</div>
+            <div class="row wrap">
+              <button class="btn sm" id="btnCopy" disabled>Adresse kopieren</button>
+            </div>
+            <div class="dim small" id="altUrl"></div>
+            <div class="dim small" id="allIps"></div>
+            <ol class="steps small">
+              <li>Laptop und Smartphones im selben WLAN</li>
+              <li>QR-Code scannen oder Adresse eingeben</li>
+              <li>Name und Veranstaltungscode eingeben</li>
+            </ol>
+          </div>
+        </section>
+
+        <section class="stats">
+          <div class="card stat">
+            <div class="row"><span class="status-ico"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span class="label">Online</span></div>
+            <div class="num" id="online">0</div>
+            <div class="dim tiny">verbundene Teilnehmer</div>
+          </div>
+          <div class="card stat">
+            <div class="label">Angemeldet</div>
+            <div class="num" id="registered">0</div>
+            <div class="dim tiny">aktive Sitzungen</div>
+          </div>
+          <div class="card stat">
+            <div class="label">Nachrichten</div>
+            <div class="num" id="messages">0</div>
+            <div class="dim tiny">im Chat gespeichert</div>
+          </div>
+          <div class="card stat">
+            <div class="label">Admin</div>
+            <div class="num" id="admins">0</div>
+            <div class="dim tiny">Admin-Fenster verbunden</div>
+          </div>
+        </section>
+
+        <section class="card db">
+          <div class="row-between"><span class="h2">Datenbank</span><span class="chip" id="dbChip">–</span></div>
+          <dl class="kv">
+            <dt>Datei</dt><dd id="dbFile">–</dd>
+            <dt>Größe</dt><dd id="dbSize">–</dd>
+            <dt>Gespeichert</dt><dd id="dbSaved">–</dd>
+            <dt>Sicherungen</dt><dd id="dbBackups">–</dd>
+            <dt>Datenordner</dt><dd id="dataDir">–</dd>
+          </dl>
+          <div class="row wrap">
+            <button class="btn sm" id="btnBackup">Jetzt sichern</button>
+            <button class="btn sm ghost" id="btnBackups">Sicherungsordner</button>
+            <button class="btn sm ghost" id="btnLogs">Protokollordner</button>
+          </div>
+        </section>
+
+        <section class="card logs">
+          <div class="row-between"><span class="h2">Serverprotokoll</span><span class="dim tiny" id="clock"></span></div>
+          <div class="log-box" id="logBox"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- Dialog Ersteinrichtung -->
+  <div class="modal-backdrop hidden" id="setupModal">
+    <form class="modal" id="setupForm">
+      <h2 class="h1">Admin-Code festlegen</h2>
+      <p class="dim small">Mindestens 6 Zeichen. Bitte gut merken – ohne Admin-Code ist der Verwaltungsbereich nicht erreichbar.</p>
+      <label class="field"><span>Admin-Code</span><input class="input" type="password" id="setupCode" autocomplete="new-password" /></label>
+      <label class="field"><span>Wiederholen</span><input class="input" type="password" id="setupCode2" autocomplete="new-password" /></label>
+      <div class="error-box hidden" id="setupError"></div>
+      <div class="row end">
+        <button type="button" class="btn ghost" id="setupCancel">Später</button>
+        <button type="submit" class="btn primary">Speichern</button>
+      </div>
+    </form>
+  </div>
+
+  <script src="ui.js"></script>
+</body>
+</html>
