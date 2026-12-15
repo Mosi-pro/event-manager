@@ -14,12 +14,13 @@
     "start": "npm run build:web && electron .",
     "test": "npm run build:web && node --test test/*.test.js",
     "dist:win": "npm run build:web && electron-builder --win dir portable --x64 && node scripts/package-win.js",
-    "dist:linux": "npm run build:web && electron-builder --linux dir"
+    "dist:linux": "npm run build:web && electron-builder --linux dir",
+    "test:electron": "npm run build:web && node scripts/test-electron.js"
   },
   "dependencies": {
     "express": "^4.22.3",
     "multicast-dns": "^7.2.5",
-    "pdfkit": "^0.21.0",
+    "pdfkit": "^0.15.2",
     "qrcode": "^1.5.4",
     "socket.io": "^4.8.4",
     "sql.js": "^1.17.0"

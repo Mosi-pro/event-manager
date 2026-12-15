@@ -88,7 +88,8 @@ npm run dev:web           # Vite-Dev-Server mit Hot-Reload (Proxy auf localhost:
 ```
 
 ```bash
-npm test                  # Integrationstests (19 Tests)
+npm test                  # Integrationstests (21 Tests) mit dem installierten Node
+npm run test:electron     # dieselben Tests mit der Node-Version aus Electron (= Laufzeit der EXE)
 ```
 
 Der Standalone-Server akzeptiert `--data <Ordner> --port <Port> --admin-code <Code>`.
@@ -157,7 +158,8 @@ Admin (`/api/admin/*`): `status`, `setup` (nur localhost), `login`, `logout`, `o
 
 ## Testabdeckung und Verifikationsstand
 
-Automatisiert (`npm test`): Lauschen auf 0.0.0.0, nur lokale Ressourcen, Anmeldung gültig/ungültig,
+Automatisiert (`npm test` und `npm run test:electron` – vor jedem Release beide ausführen,
+da Electron eine ältere Node-Version mitbringt, die z. B. reine ES-Module nicht per `require` laden kann): Lauschen auf 0.0.0.0, nur lokale Ressourcen, Anmeldung gültig/ungültig,
 Hash-Speicherung des Admin-Codes, Schreibrechte serverseitig, Echtzeit, XSS/Validierung,
 Duplikatschutz, Rate-Limits, Nachsynchronisierung nach Wiederverbindung, sofortige Wirkung von
 Rechteänderungen/Deaktivierung, Sperren, Zeitplan, Ansprechpartner, Ankündigungen, Moderation,

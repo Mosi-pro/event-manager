@@ -30,7 +30,16 @@ async function http(p, { method = 'GET', body, token, raw } = {}) {
   if (token) headers.authorization = `Bearer ${token}`;
   if (body !== undefined) headers['content-type'] = 'application/json';
   if (raw) headers['content-type'] = 'application/octet-stream';
-  const res = await fetch(base + p, { method, headers, body: raw || (body !== undefined ? JSON.stringify(body) : undefined) });
+  const opts = { method, headers, body: raw || (body !== undefined ? JSON.stringify(body) : undefined) };
+  // Node 20 (Electron) kann nach einem Server-Neustart eine bereits geschlossene
+  // Keep-Alive-Verbindung wiederverwenden – mit neuer Verbindung wiederholen.
+  let res;
+  for (let attempt = 1; ; attempt++) {
+    try { res = await fetch(base + p, opts); break; } catch (e) {
+      if (attempt >= 3 || !(e.cause && e.cause.code === 'UND_ERR_SOCKET')) throw e;
+      await sleep(50);
+    }
+  }
   const ct = res.headers.get('content-type') || '';
   const data = ct.includes('json') ? await res.json() : await res.text();
   return { status: res.status, data, headers: res.headers };

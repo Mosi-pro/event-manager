@@ -3,7 +3,7 @@
  * EventManager.exe – Desktop-Start- und Verwaltungsoberfläche.
  * Bettet den Event-Manager-Server ein (kein separates Node.js nötig).
  */
-const { app, BrowserWindow, ipcMain, shell, dialog, clipboard, powerMonitor, Menu } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, dialog, clipboard, powerMonitor, Menu, session } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
@@ -118,13 +118,13 @@ function openAdminWindow() {
     backgroundColor: '#0a0a0b',
     autoHideMenuBar: true,
     icon: path.join(__dirname, 'ui', 'icon.png'),
-    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true },
+    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false },
   });
   adminWin.setMenuBarVisibility(false);
   const origin = `http://localhost:${srv.config.port}`;
   adminWin.webContents.setWindowOpenHandler(({ url: u }) => {
     if (u.startsWith(origin) || /^http:\/\/localhost:\d+\//.test(u)) {
-      return { action: 'allow', overrideBrowserWindowOptions: { autoHideMenuBar: true, backgroundColor: '#0a0a0b', webPreferences: { sandbox: true, contextIsolation: true } } };
+      return { action: 'allow', overrideBrowserWindowOptions: { autoHideMenuBar: true, backgroundColor: '#0a0a0b', webPreferences: { sandbox: true, contextIsolation: true, spellcheck: false } } };
     }
     return { action: 'deny' };
   });
@@ -258,4 +258,14 @@ process.on('uncaughtException', (e) => {
   try { if (srv) srv.logger.error('Unerwarteter Fehler: ' + (e.stack || e.message)); } catch (_) { /* ignore */ }
 });
 
-if (gotLock) app.whenReady().then(boot);
+// Rechtschreibprüfung aus: sonst lädt Chromium Wörterbücher aus dem Internet
+// (redirector.gvt1.com) – die Anwendung soll keinerlei externe Verbindungen aufbauen.
+function disableSpellcheck() {
+  try {
+    session.defaultSession.setSpellCheckerEnabled(false);
+    session.defaultSession.setSpellCheckerLanguages([]);
+    session.defaultSession.setSpellCheckerDictionaryDownloadURL('http://127.0.0.1:9/');
+  } catch (_) { /* ignore */ }
+}
+
+if (gotLock) app.whenReady().then(() => { disableSpellcheck(); return boot(); });
