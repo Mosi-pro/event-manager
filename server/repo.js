@@ -113,6 +113,25 @@ class Repo {
       ORDER BY priority DESC, COALESCE(published_at, created_at) DESC`).map(mapAnnouncement);
   }
 
+  // ---- Auf- und Abbau ------------------------------------------------------
+  listCrew() {
+    const tasks = this.db.all('SELECT * FROM crew_tasks ORDER BY date, start_time, sort_order, id');
+    const assigns = this.db.all('SELECT * FROM crew_assignments ORDER BY id');
+    const byTask = new Map();
+    for (const a of assigns) {
+      if (!byTask.has(a.task_id)) byTask.set(a.task_id, []);
+      byTask.get(a.task_id).push({ id: a.id, participantId: a.participant_id, name: a.name });
+    }
+    return tasks.map((t) => mapCrewTask(t, byTask.get(t.id) || []));
+  }
+
+  getCrewTask(id) {
+    const t = this.db.get('SELECT * FROM crew_tasks WHERE id=?', [id]);
+    if (!t) return null;
+    const a = this.db.all('SELECT * FROM crew_assignments WHERE task_id=? ORDER BY id', [id]);
+    return mapCrewTask(t, a.map((x) => ({ id: x.id, participantId: x.participant_id, name: x.name })));
+  }
+
   // ---- Nachrichten ---------------------------------------------------------
   messagesBefore(beforeId, limit, { includeDeleted = false } = {}) {
     const where = [];
@@ -180,6 +199,13 @@ function mapAnnouncement(r) {
   };
 }
 
+function mapCrewTask(r, assignees) {
+  return {
+    id: r.id, phase: r.phase, date: r.date, start: r.start_time, end: r.end_time, title: r.title,
+    description: r.description, location: r.location, needed: r.needed, assignees,
+  };
+}
+
 function mapMessage(r) {
   return {
     id: r.id, pid: r.participant_id, name: r.sender_name, group: r.sender_group, body: r.body, ts: r.created_at,
@@ -187,4 +213,4 @@ function mapMessage(r) {
   };
 }
 
-module.exports = { Repo, mapCode, mapSchedule, mapContact, mapAnnouncement, mapMessage, todayInTz };
+module.exports = { Repo, mapCrewTask, mapCode, mapSchedule, mapContact, mapAnnouncement, mapMessage, todayInTz };

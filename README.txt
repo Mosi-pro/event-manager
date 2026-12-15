@@ -102,6 +102,16 @@ Teilnehmer installieren nichts.
   - Wiederherstellen: Admin-Bereich -> Einstellungen -> Datenbank & Sicherungen.
     Vor jeder Wiederherstellung wird automatisch der aktuelle Stand gesichert.
   - Umzug auf einen anderen Laptop: gesamten Ordner EventManager kopieren.
+  - Zeitplan als PDF: Teilnehmer tippen im Zeitplan auf "PDF", im Admin-Bereich
+    gibt es "PDF Tag" (gewählter Tag) und "PDF komplett". Das PDF wird lokal
+    auf dem Laptop erzeugt und ist zum Drucken (A4) geeignet.
+  - Auf- & Abbau: Admin-Bereich -> "Auf- & Abbau". Aufgaben mit Datum, Uhrzeit,
+    Ort, Beschreibung und Anzahl benötigter Personen anlegen. Personen zuweisen:
+    angemeldete Teilnehmer suchen und antippen oder beliebige Namen eintragen
+    (z. B. externe Helfer ohne Gerät). Zugewiesene Teilnehmer werden sofort
+    benachrichtigt und sehen ihre Aufgaben in der App unter "Auf- & Abbau" und
+    auf der Startseite. Unterbesetzte Aufgaben sind orange markiert.
+    PDF-Export für Aufbau, Abbau oder beides zusammen.
 
 
 5. FEHLERBEHEBUNG

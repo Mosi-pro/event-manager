@@ -142,14 +142,16 @@ Alle Werte sind in der Desktop-App bzw. im Admin-Bereich änderbar.
 ## API-Überblick
 
 Teilnehmer (`Authorization: Bearer <token>`): `POST /api/join`, `GET /api/me`, `POST /api/logout`,
-`GET /api/state`, `GET /api/messages?before|after&limit`, `POST /api/messages`.
+`GET /api/state` (inkl. `crew`), `GET /api/messages?before|after&limit`, `POST /api/messages`.
+PDF (Teilnehmer- oder Admin-Token): `GET /api/pdf/zeitplan[?day=N]`, `GET /api/pdf/aufbau-abbau[?phase=setup|teardown]`
+(erzeugt mit pdfkit, Schrift Outfit aus `server/fonts/`, keine externen Ressourcen).
 Socket.IO (Namespace `/`, `auth.token`): `chat:send`, `chat:sync` → `chat:new`, `chat:deleted`,
-`chat:restored`, `content:changed`, `announcement:new`, `presence`, `me:changed`, `session:revoked`.
+`chat:restored`, `content:changed`, `crew:assigned`, `announcement:new`, `presence`, `me:changed`, `session:revoked`.
 
 Admin (`/api/admin/*`): `status`, `setup` (nur localhost), `login`, `logout`, `overview`, `qr`,
 `codes` (CRUD, `/:id/participants`), `participants` (`ban`, `unban`, `logout`, `purge-messages`, DELETE),
 `messages` (Liste/Suche, POST, DELETE, `restore`), `schedule` (CRUD, `shift`, `move`), `contacts` (CRUD, `move`),
-`announcements` (CRUD, Veröffentlichung über `published`), `settings` (`event`, `server`, `admin-code`),
+`announcements` (CRUD, Veröffentlichung über `published`), `crew` (Auf-/Abbau-Aufgaben CRUD inkl. `assignees`), `settings` (`event`, `server`, `admin-code`),
 `backups` (Liste, POST, `download`, `restore`, DELETE), `restore-upload`, `export/{database,messages.csv,data.json}`,
 `logs`. Socket.IO-Namespace `/admin` liefert `stats`, `activity`, `presence` und Chat-Ereignisse live.
 
@@ -159,7 +161,9 @@ Automatisiert (`npm test`): Lauschen auf 0.0.0.0, nur lokale Ressourcen, Anmeldu
 Hash-Speicherung des Admin-Codes, Schreibrechte serverseitig, Echtzeit, XSS/Validierung,
 Duplikatschutz, Rate-Limits, Nachsynchronisierung nach Wiederverbindung, sofortige Wirkung von
 Rechteänderungen/Deaktivierung, Sperren, Zeitplan, Ansprechpartner, Ankündigungen, Moderation,
-Sicherung/Wiederherstellung, Persistenz über Neustart, Start/Stopp, belegter Port.
+Sicherung/Wiederherstellung, Persistenz über Neustart, Start/Stopp, belegter Port,
+Auf-/Abbau-Aufgaben (Validierung, Zuweisung, Benachrichtigung, Löschen von Teilnehmern),
+PDF-Export (Teilnehmer/Admin, ohne Token abgelehnt).
 
 Zusätzlich manuell/automatisiert in dieser Build-Umgebung geprüft: Desktop-App unter Linux (Start,
 Ersteinrichtung, Serverstart, QR, Live-Teilnehmerzahl, Admin-Fenster, Stopp, Beenden), gepackte

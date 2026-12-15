@@ -362,3 +362,84 @@ test('Netzwerk: IPv4-Erkennung und URLs', () => {
   assert.ok(u.admin.endsWith('/admin'));
   assert.ok(Array.isArray(u.all));
 });
+
+test('Auf- & Abbau: Aufgaben anlegen, validieren, Personen zuweisen, benachrichtigen, löschen', async () => {
+  const p = await join('Kai', 'HELFER', 'dev-kai');
+  const s = await connect(p.token);
+  try {
+    const date = srv.repo.getEvent().days[0].date;
+    const bad = [
+      { phase: 'umbau', date, start: '08:00', end: '09:00', title: 'x' },
+      { phase: 'setup', date, start: '09:00', end: '08:00', title: 'x' },
+      { phase: 'setup', date: '2026-13-40', start: '08:00', end: '09:00', title: 'x' },
+      { phase: 'setup', date, start: '08:00', end: '09:00', title: '' },
+      { phase: 'setup', date, start: '08:00', end: '09:00', title: 'x', needed: -1 },
+      { phase: 'setup', date, start: '08:00', end: '09:00', title: 'x', assignees: [{ participantId: 999999 }] },
+    ];
+    for (const b of bad) assert.equal((await admin('/crew', 'POST', b)).status, 400, JSON.stringify(b));
+
+    const notified = waitFor(s, 'crew:assigned');
+    const c = await admin('/crew', 'POST', {
+      phase: 'setup', date, start: '07:00', end: '10:00', title: 'Traversen <b>aufbauen</b>', location: 'Halle', needed: 3,
+      assignees: [{ participantId: p.me.id }, { name: 'Externer Rigger' }, { name: 'externer rigger' }],
+    });
+    assert.equal(c.status, 200, JSON.stringify(c.data));
+    const task = c.data.task;
+    assert.equal(task.assignees.length, 2, 'doppelte Namen werden zusammengefasst');
+    const n = await notified;
+    assert.equal(n.id, task.id);
+    assert.equal(n.phase, "setup");
+
+    // Teilnehmer sieht die Aufgabe im Status
+    const st = await http('/api/state', { token: p.token });
+    const mine = st.data.crew.find((t) => t.id === task.id);
+    assert.ok(mine);
+    assert.ok(mine.assignees.some((a) => a.participantId === p.me.id && a.name === 'Kai'));
+
+    // Abbau-Aufgabe + Ändern der Zuweisung
+    const t2 = await admin('/crew', 'POST', { phase: 'teardown', date, start: '22:00', end: '23:30', title: 'Abbau Bühne' });
+    assert.equal(t2.status, 200);
+    const u = await admin(`/crew/${task.id}`, 'PUT', { assignees: [{ name: 'Externer Rigger' }] });
+    assert.equal(u.status, 200, JSON.stringify(u.data));
+    assert.equal(u.data.task.assignees.length, 1);
+    assert.equal(u.data.task.title, 'Traversen <b>aufbauen</b>', 'Teil-Update behält übrige Felder');
+    const list = await admin('/crew');
+    assert.deepEqual(list.data.tasks.map((t) => t.phase).sort(), ['setup', 'teardown']);
+
+    // Teilnehmer darf nicht über Admin-API schreiben
+    assert.equal((await http('/api/admin/crew', { method: 'POST', token: p.token, body: { phase: 'setup', date, start: '08:00', end: '09:00', title: 'x' } })).status, 401);
+
+    // Gelöschter Teilnehmer: Zuweisung bleibt als freier Name erhalten
+    const t3 = await admin('/crew', 'POST', { phase: 'teardown', date, start: '23:00', end: '23:45', title: 'Kabel', assignees: [{ participantId: p.me.id }] });
+    assert.equal(t3.status, 200);
+    assert.equal((await admin(`/participants/${p.me.id}/logout`, 'POST')).status, 200);
+    assert.equal((await admin(`/participants/${p.me.id}`, 'DELETE')).status, 200);
+    const after = srv.repo.getCrewTask(t3.data.task.id);
+    assert.deepEqual(after.assignees.map((a) => [a.participantId, a.name]), [[null, 'Kai']]);
+    assert.equal((await admin(`/crew/${t3.data.task.id}`, 'DELETE')).status, 200);
+    assert.equal((await admin(`/crew/${t2.data.task.id}`, 'DELETE')).status, 200);
+    assert.equal((await admin(`/crew/${t2.data.task.id}`, 'DELETE')).status, 404);
+  } finally { s.close(); }
+});
+
+test('PDF-Export: Zeitplan und Auf-/Abbauplan für Teilnehmer und Admin', async () => {
+  const p = await join('Lena', 'GAST', 'dev-lena');
+  const get = async (pth, token) => {
+    const res = await fetch(base + pth, { headers: token ? { authorization: `Bearer ${token}` } : {} });
+    return { status: res.status, type: res.headers.get('content-type') || '', disp: res.headers.get('content-disposition') || '', buf: Buffer.from(await res.arrayBuffer()) };
+  };
+  for (const pth of ['/api/pdf/zeitplan', '/api/pdf/zeitplan?day=1', '/api/pdf/aufbau-abbau', '/api/pdf/aufbau-abbau?phase=setup', '/api/pdf/aufbau-abbau?phase=teardown']) {
+    for (const token of [p.token, adminToken]) {
+      const r = await get(pth, token);
+      assert.equal(r.status, 200, pth);
+      assert.match(r.type, /application\/pdf/);
+      assert.match(r.disp, /attachment/);
+      assert.equal(r.buf.subarray(0, 5).toString(), '%PDF-', pth);
+      assert.ok(r.buf.length > 2000);
+    }
+  }
+  assert.equal((await get('/api/pdf/zeitplan')).status, 401);
+  assert.equal((await get('/api/pdf/zeitplan', 'quatsch')).status, 401);
+  assert.equal((await get('/api/pdf/zeitplan?day=99', p.token)).status, 400);
+  assert.equal((await get('/api/pdf/aufbau-abbau?phase=umbau', p.token)).status, 400);
+});

@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Icon } from '../lib/icons.jsx';
 import { Empty, useTick } from '../lib/ui.jsx';
+import { PdfButton } from './Crew.jsx';
 import { zonedNow, itemStatus, progress, fmtDateLabel, toMin, minutesToLabel } from '../lib/time.js';
 
 /** Ermittelt den Standard-Tag: heutiger Veranstaltungstag, sonst erster/letzter. */
@@ -116,7 +117,10 @@ export default function ScheduleView({ ctx, full, compact }) {
     <section style={{ paddingTop: full ? 10 : 0 }}>
       <div className="row-between wrap" style={{ marginBottom: 16 }}>
         {full ? <h1 className="display" style={{ fontSize: 'clamp(32px,5vw,48px)' }}>Zeitplan</h1> : <h2 className="h1" style={{ fontSize: 22 }}>Zeitplan</h2>}
-        <DaySwitcher days={event.days} value={safeDay} onChange={setDay} />
+        <div className="row wrap" style={{ gap: 8 }}>
+          <DaySwitcher days={event.days} value={safeDay} onChange={setDay} />
+          {full ? <PdfButton path="/api/pdf/zeitplan" token={ctx.token} name="Zeitplan.pdf" label="PDF" /> : null}
+        </div>
       </div>
       {!event.days.length ? <Empty icon="calendar" title="Keine Veranstaltungstage festgelegt" /> : (
         <ScheduleList items={items} dayDate={dayInfo && dayInfo.date} tz={tz} collapsePast={compact} />

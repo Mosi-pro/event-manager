@@ -15,6 +15,7 @@ const { MdnsResponder } = require('./mdns');
 const { listIPv4, primaryIPv4 } = require('./network');
 const sec = require('./security');
 const { mountAdminRoutes } = require('./admin-routes');
+const { schedulePdf, crewPdf } = require('./pdf');
 
 const MAX_MESSAGE_LENGTH = 1000;
 const DEFAULT_CONFIG = {
@@ -482,6 +483,7 @@ class EventServer extends EventEmitter {
         schedule: this.repo.listSchedule(),
         contacts: this.repo.listContacts(),
         announcements: this.repo.listAnnouncements(),
+        crew: this.repo.listCrew(),
         online: this.onlineCount(),
         me: this.participantPublic(req.participant),
       });
@@ -505,6 +507,39 @@ class EventServer extends EventEmitter {
       try {
         const msg = this.postMessage(req.participant, req.body || {});
         res.json({ message: msg });
+      } catch (e) { next(e); }
+    });
+
+    // PDF-Export: für Teilnehmer und Admin
+    const pdfAuth = (req, res, next) => {
+      const token = bearer(req);
+      if (token && this.checkAdminToken(token)) return next();
+      return this.requireParticipant()(req, res, next);
+    };
+    const sendPdf = (res, buf, name) => {
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="${name}"`);
+      res.send(buf);
+    };
+    const fileSafe = (s) => String(s).replace(/[^A-Za-z0-9ÄÖÜäöüß _-]/g, '').trim().replace(/\s+/g, '-').slice(0, 60) || 'Event';
+
+    r.get('/pdf/zeitplan', pdfAuth, async (req, res, next) => {
+      try {
+        const event = this.repo.getEvent();
+        const day = req.query.day ? sec.cleanInt(req.query.day, { min: 1, max: Math.max(1, event.days.length), field: 'Tag' }) : null;
+        const buf = await schedulePdf({ event, schedule: this.repo.listSchedule(), day });
+        sendPdf(res, buf, `Zeitplan-${fileSafe(event.name)}${day ? `-Tag${day}` : ''}.pdf`);
+      } catch (e) { next(e); }
+    });
+
+    r.get('/pdf/aufbau-abbau', pdfAuth, async (req, res, next) => {
+      try {
+        const event = this.repo.getEvent();
+        const phase = req.query.phase ? String(req.query.phase) : null;
+        if (phase && !['setup', 'teardown'].includes(phase)) throw new sec.ValidationError('Ungültige Phase');
+        const buf = await crewPdf({ event, tasks: this.repo.listCrew(), phase });
+        const label = phase === 'setup' ? 'Aufbauplan' : phase === 'teardown' ? 'Abbauplan' : 'Auf-und-Abbauplan';
+        sendPdf(res, buf, `${label}-${fileSafe(event.name)}.pdf`);
       } catch (e) { next(e); }
     });
 

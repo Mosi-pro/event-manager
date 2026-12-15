@@ -4,6 +4,7 @@ import { BigNum, Empty, useTick } from '../lib/ui.jsx';
 import { fmtDay, fmtTime, now, progress, relative, toMin } from '../lib/time.js';
 import ScheduleView, { currentAndNext } from './Schedule.jsx';
 import ContactsView from './Contacts.jsx';
+import { MyTasks } from './Crew.jsx';
 
 export const CATEGORY_LABEL = {
   important: 'Wichtige Information',
@@ -126,6 +127,7 @@ export default function Home({ ctx }) {
           <div className="show-sm-block">
             {announcements.length ? <AnnouncementsPanel announcements={announcements} tz={tz} /> : null}
           </div>
+          <MyTasks ctx={ctx} />
           <ScheduleView ctx={ctx} compact />
           <ContactsView ctx={ctx} />
         </div>

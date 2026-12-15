@@ -8,6 +8,7 @@ import { AuthBackdrop } from '../participant/Login.jsx';
 import Overview from './Overview.jsx';
 import Codes from './Codes.jsx';
 import ScheduleAdmin from './ScheduleAdmin.jsx';
+import CrewAdmin from './CrewAdmin.jsx';
 import ContactsAdmin from './ContactsAdmin.jsx';
 import Participants from './Participants.jsx';
 import Messages from './Messages.jsx';
@@ -18,6 +19,7 @@ const SECTIONS = [
   { id: 'overview', label: 'Übersicht', C: Overview },
   { id: 'codes', label: 'Zugangscodes', C: Codes },
   { id: 'schedule', label: 'Zeitplan', C: ScheduleAdmin },
+  { id: 'crew', label: 'Auf- & Abbau', C: CrewAdmin },
   { id: 'contacts', label: 'Ansprechpartner', C: ContactsAdmin },
   { id: 'participants', label: 'Teilnehmer', C: Participants },
   { id: 'messages', label: 'Nachrichten', C: Messages },

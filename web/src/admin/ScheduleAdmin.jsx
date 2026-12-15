@@ -3,6 +3,7 @@ import { Icon } from '../lib/icons.jsx';
 import { Empty, Field, Modal, Switch, useTick } from '../lib/ui.jsx';
 import { fmtDateLabel, itemStatus, zonedNow } from '../lib/time.js';
 import { DaySwitcher, defaultDay } from '../participant/Schedule.jsx';
+import { PdfButton } from '../participant/Crew.jsx';
 
 const EMPTY = { start: '09:00', end: '10:00', title: '', description: '', location: '', responsible: '', category: '', active: true };
 
@@ -40,6 +41,8 @@ export default function ScheduleAdmin({ ctx }) {
         <div><div className="label">{event.name} · Zeitzone {event.timezone}</div><h1 className="h1 mt-4" style={{ fontSize: 34, fontWeight: 200 }}>Zeitplan</h1></div>
         <div className="row wrap">
           <DaySwitcher days={event.days} value={safeDay} onChange={setDay} />
+          <PdfButton path={`/api/pdf/zeitplan?day=${encodeURIComponent(safeDay || '')}`} token={ctx.token} name={`Zeitplan-Tag${safeDay}.pdf`} label="PDF Tag" />
+          <PdfButton path="/api/pdf/zeitplan" token={ctx.token} name="Zeitplan.pdf" label="PDF komplett" />
           <button className="btn primary" onClick={() => setEdit({ ...EMPTY, day: safeDay })} disabled={!event.days.length}><Icon name="plus" size={16} />Programmpunkt</button>
         </div>
       </div>

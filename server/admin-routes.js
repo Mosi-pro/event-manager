@@ -209,7 +209,11 @@ function mountAdminRoutes(app, srv) {
     const p = must(repo.participantById(id), 'Teilnehmer');
     if (!p.revoked && !p.banned) throw new sec.ValidationError('Nur abgemeldete oder gesperrte Teilnehmer können entfernt werden');
     srv.disconnectParticipant(id, 'revoked');
-    db.run('DELETE FROM participants WHERE id=?', [id]);
+    db.transaction(() => {
+      // Auf-/Abbau-Zuweisungen bleiben als freier Name erhalten
+      db.run('UPDATE crew_assignments SET participant_id=NULL WHERE participant_id=?', [id]);
+      db.run('DELETE FROM participants WHERE id=?', [id]);
+    });
     audit('participant.delete', p.name);
     srv.emitStatus();
     return { ok: true };
@@ -358,6 +362,107 @@ function mountAdminRoutes(app, srv) {
     db.run('DELETE FROM schedule_items WHERE id=?', [id]);
     audit('schedule.delete', cur.title);
     srv.broadcastContent('schedule');
+    return { ok: true };
+  }));
+
+  // ---- Auf- und Abbau ------------------------------------------------------
+  const crewInput = (b) => {
+    const phase = String(b.phase || '');
+    if (!['setup', 'teardown'].includes(phase)) throw new sec.ValidationError('Phase muss Aufbau oder Abbau sein');
+    const out = {
+      phase,
+      date: sec.cleanDate(b.date, 'Datum'),
+      start: sec.cleanTime(b.start, 'Startzeit'),
+      end: sec.cleanTime(b.end, 'Endzeit'),
+      title: sec.cleanText(b.title, { max: 120, required: true, field: 'Aufgabe' }),
+      description: sec.cleanText(b.description, { max: 2000, multiline: true, field: 'Beschreibung' }),
+      location: sec.cleanText(b.location, { max: 120, field: 'Ort' }),
+      needed: sec.cleanInt(b.needed, { min: 0, max: 500, def: 0, field: 'Benötigte Personen' }),
+    };
+    if (out.end <= out.start) throw new sec.ValidationError('Die Endzeit muss nach der Startzeit liegen');
+    const list = b.assignees === undefined ? null : b.assignees;
+    if (list !== null) {
+      if (!Array.isArray(list) || list.length > 100) throw new sec.ValidationError('Ungültige Zuweisungen');
+      const seen = new Set();
+      out.assignees = [];
+      for (const a of list) {
+        let pid = null;
+        let name;
+        if (a && a.participantId) {
+          pid = sec.cleanInt(a.participantId, { min: 1, field: 'Teilnehmer' });
+          const p = repo.participantById(pid);
+          if (!p) throw new sec.ValidationError('Teilnehmer nicht gefunden');
+          name = p.name;
+        } else {
+          name = sec.cleanText(a && a.name, { max: 60, required: true, field: 'Name' });
+        }
+        const key = pid ? `p${pid}` : `n${name.toLowerCase()}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        out.assignees.push({ participantId: pid, name });
+      }
+    }
+    return out;
+  };
+
+  const saveAssignees = (taskId, assignees) => {
+    const before = new Set(db.all('SELECT participant_id FROM crew_assignments WHERE task_id=? AND participant_id IS NOT NULL', [taskId]).map((x) => x.participant_id));
+    db.run('DELETE FROM crew_assignments WHERE task_id=?', [taskId]);
+    const now = Date.now();
+    for (const a of assignees) db.run('INSERT INTO crew_assignments(task_id,participant_id,name,created_at) VALUES(?,?,?,?)', [taskId, a.participantId, a.name, now]);
+    return assignees.filter((a) => a.participantId && !before.has(a.participantId)).map((a) => a.participantId);
+  };
+
+  const notifyAssigned = (pids, task) => {
+    if (!srv.io) return;
+    for (const pid of pids) srv.io.to('p:' + pid).emit('crew:assigned', { id: task.id, title: task.title, phase: task.phase, date: task.date, start: task.start });
+  };
+
+  r.get('/crew', wrap(() => ({ tasks: repo.listCrew(), event: repo.getEvent() })));
+
+  r.post('/crew', wrap((req) => {
+    const t = crewInput(req.body || {});
+    const now = Date.now();
+    let newly = [];
+    const id = db.transaction(() => {
+      const { lastId } = db.run(`INSERT INTO crew_tasks(phase,date,start_time,end_time,title,description,location,needed,sort_order,created_at,updated_at)
+        VALUES(?,?,?,?,?,?,?,?,?,?,?)`, [t.phase, t.date, t.start, t.end, t.title, t.description, t.location, t.needed, 0, now, now]);
+      if (t.assignees) newly = saveAssignees(lastId, t.assignees);
+      return lastId;
+    });
+    const task = repo.getCrewTask(id);
+    audit('crew.create', `${t.phase === 'setup' ? 'Aufbau' : 'Abbau'} ${t.date} ${t.start} ${t.title} (${task.assignees.length} Pers.)`);
+    srv.broadcastContent('crew');
+    notifyAssigned(newly, task);
+    return { task };
+  }));
+
+  r.put('/crew/:id', wrap((req) => {
+    const id = idParam(req);
+    const cur = must(repo.getCrewTask(id), 'Aufgabe');
+    const t = crewInput({ ...cur, assignees: undefined, ...(req.body || {}) });
+    let newly = [];
+    db.transaction(() => {
+      db.run(`UPDATE crew_tasks SET phase=?, date=?, start_time=?, end_time=?, title=?, description=?, location=?, needed=?, updated_at=? WHERE id=?`,
+        [t.phase, t.date, t.start, t.end, t.title, t.description, t.location, t.needed, Date.now(), id]);
+      if (t.assignees) newly = saveAssignees(id, t.assignees);
+    });
+    const task = repo.getCrewTask(id);
+    audit('crew.update', `${t.title} (${task.assignees.length} Pers.)`);
+    srv.broadcastContent('crew');
+    notifyAssigned(newly, task);
+    return { task };
+  }));
+
+  r.delete('/crew/:id', wrap((req) => {
+    const id = idParam(req);
+    const cur = must(repo.getCrewTask(id), 'Aufgabe');
+    db.transaction(() => {
+      db.run('DELETE FROM crew_assignments WHERE task_id=?', [id]);
+      db.run('DELETE FROM crew_tasks WHERE id=?', [id]);
+    });
+    audit('crew.delete', cur.title);
+    srv.broadcastContent('crew');
     return { ok: true };
   }));
 
@@ -611,6 +716,7 @@ function mountAdminRoutes(app, srv) {
       participants: repo.listParticipants().map((p) => ({ id: p.id, name: p.name, group: p.group_label, createdAt: p.created_at, banned: !!p.banned })),
       schedule: repo.listSchedule({ includeInactive: true }),
       contacts: repo.listContacts({ includeInactive: true }),
+      crew: repo.listCrew(),
       announcements: repo.listAnnouncements({ includeUnpublished: true }),
       messages: db.all('SELECT * FROM messages ORDER BY id').map(mapMessage),
     };

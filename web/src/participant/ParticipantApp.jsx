@@ -9,12 +9,14 @@ import Home from './Home.jsx';
 import ScheduleView from './Schedule.jsx';
 import ContactsView from './Contacts.jsx';
 import ChatView, { useChat } from './Chat.jsx';
+import CrewView from './Crew.jsx';
 
 const VIEWS = [
   { id: 'home', path: '/', label: 'Übersicht', icon: 'grid' },
   { id: 'schedule', path: '/zeitplan', label: 'Zeitplan', icon: 'calendar' },
   { id: 'chat', path: '/chat', label: 'Chat', icon: 'chat' },
   { id: 'contacts', path: '/kontakte', label: 'Ansprechpartner', icon: 'users' },
+  { id: 'crew', path: '/aufbau-abbau', label: 'Auf- & Abbau', icon: 'wrench' },
 ];
 
 function viewFromPath() {
@@ -124,6 +126,7 @@ function Session({ token, onLogout }) {
     s.on('me:changed', (d) => { if (d && d.me) setMe(d.me); });
     s.on('session:revoked', (d) => { s.disconnect(); onLogout(d && d.reason, d && d.message); });
     s.on('announcement:new', (a) => toast({ title: 'Neue Ankündigung', body: a.title, duration: 7000 }));
+    s.on('crew:assigned', (t) => toast({ title: `Neue ${t.phase === 'setup' ? 'Aufbau' : 'Abbau'}aufgabe für dich`, body: `${t.title} · ${t.start} Uhr`, duration: 8000 }));
     setSocket(s);
     const onVisible = () => { if (document.visibilityState === 'visible' && !s.connected) s.connect(); };
     document.addEventListener('visibilitychange', onVisible);
@@ -213,6 +216,7 @@ function Session({ token, onLogout }) {
         {view === 'schedule' && <ScheduleView ctx={ctx} full />}
         {view === 'chat' && <ChatView ctx={ctx} />}
         {view === 'contacts' && <ContactsView ctx={ctx} full />}
+        {view === 'crew' && <CrewView ctx={ctx} />}
       </main>
 
       <nav className="tabbar" aria-label="Navigation">
