@@ -79,7 +79,7 @@ function AdminLogin({ onToken, notice }) {
       <AuthBackdrop />
       <div className="auth-card glass fade-in">
         <div className="row" style={{ gap: 12, marginBottom: 26 }}>
-          <span className="logo"><Logo size={32} /></span>
+          <span className="logo"><BrandMark size={32} /></span>
           <span className="label">Event Manager · Administration</span>
         </div>
         <h1 className="display">{setupMode ? 'Ersteinrichtung' : 'Admin'}</h1>
