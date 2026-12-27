@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex" />
+<title>Event Manager – Live-Demo</title>
+</head>
+<body>
+<div class="emd" id="emd">
+  <div class="emd-chapters" id="chapters" role="tablist"></div>
+
+  <div class="emd-stage" id="stage">
+    <div class="emd-glow"></div>
+    <div class="emd-browser" id="browser">
+      <div class="emd-bar">
+        <span class="emd-dots"><i></i><i></i><i></i></span>
+        <span class="emd-url"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2.5 9a14 14 0 0 1 19 0M5.5 12.5a9.5 9.5 0 0 1 13 0M9 16a4.5 4.5 0 0 1 6 0"/><circle cx="12" cy="19.2" r="1" fill="currentColor"/></svg>192.168.1.20:3000<b>/admin</b></span>
+        <span class="emd-bar-r" data-t="wifi"></span>
+      </div>
+      <div class="emd-view" id="adminView"><iframe id="adminFrame" title="Event Manager – Admin-Bereich (Demo)" tabindex="-1"></iframe></div>
+    </div>
+
+    <div class="emd-beam" id="beam"><i></i></div>
+
+    <div class="emd-phone" id="phone">
+      <div class="emd-fr">
+        <div class="emd-pw" id="power" aria-hidden="true"></div>
+        <span class="emd-k" style="left:-.7cqw;top:17%;height:3.5%"></span><span class="emd-k" style="left:-.7cqw;top:24%;height:7%"></span><span class="emd-k" style="left:-.7cqw;top:33%;height:7%"></span><span class="emd-k" style="right:-.7cqw;top:26%;height:11%"></span>
+        <div class="emd-bz"><div class="emd-scr" id="scr">
+          <div class="emd-app" id="phoneView">
+            <div class="emd-sb"><span id="pclock">20:03</span><i><svg viewBox="0 0 19 12"><rect x="0" y="8" width="3" height="4" rx=".8" fill="#fff"/><rect x="5" y="5.5" width="3" height="6.5" rx=".8" fill="#fff"/><rect x="10" y="3" width="3" height="9" rx=".8" fill="#fff"/><rect x="15" y="0" width="3" height="12" rx=".8" fill="#fff"/></svg><svg viewBox="0 0 17 12"><path d="M8.5 2.3c2.4 0 4.6.9 6.2 2.5l1.2-1.2A10.4 10.4 0 0 0 8.5.6 10.4 10.4 0 0 0 1.1 3.6l1.2 1.2a8.7 8.7 0 0 1 6.2-2.5Zm0 3.4c1.5 0 2.8.6 3.8 1.5l1.2-1.2a7.1 7.1 0 0 0-10 0l1.2 1.2c1-.9 2.3-1.5 3.8-1.5Zm0 3.4c.6 0 1.2.2 1.6.6L8.5 11.3 6.9 9.7c.4-.4 1-.6 1.6-.6Z" fill="#fff"/></svg><svg viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.8" fill="none" stroke="rgba(255,255,255,.4)"/><rect x="2" y="2" width="17" height="9" rx="2.4" fill="#fff"/><path d="M25 4.5v4c.8-.3 1.3-1.1 1.3-2s-.5-1.7-1.3-2Z" fill="rgba(255,255,255,.4)"/></svg></i></div>
+            <iframe id="phoneFrame" title="Event Manager – Teilnehmer-App (Demo)" tabindex="-1"></iframe>
+            <div class="emd-scan" id="scan" hidden><div class="emd-scan-box"><img id="scanQr" alt="" /><span class="emd-scan-line"></span></div><p data-t="scanning"></p></div>
+          </div>
+          <div class="emd-off" id="screenOff"></div>
+          <div class="emd-isl"></div>
+          <div class="emd-hm"></div>
+        </div></div>
+      </div>
+    </div>
+
+    <div class="emd-cursor" id="cursor" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 3.2v16.2l4.3-4.1 2.9 6.4 2.7-1.2-2.9-6.3h5.9Z" fill="#fff" stroke="#0a0a0a" stroke-width="1.3" stroke-linejoin="round"/></svg></div>
+    <div class="emd-curtain" id="curtain"></div>
+  </div>
+  <section class="emd-secret" id="secret" hidden aria-modal="true" role="dialog" aria-labelledby="secretTitle"></section>
+
+  <div class="emd-foot">
+    <div class="emd-caption"><span class="emd-live"><i></i><span data-t="live"></span></span><span id="caption"></span></div>
+    <div class="emd-ctrl">
+      <button type="button" class="emd-btn" id="btnPlay"></button>
+      <button type="button" class="emd-btn ghost" id="btnRestart"></button>
+    </div>
+  </div>
+</div>
+<script type="module" src="./shell.js"></script>
+</body>
+</html>

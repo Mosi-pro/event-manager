@@ -19,7 +19,8 @@
     "test:electron": "npm run build:web && node scripts/test-electron.js",
     "dist:win:signed": "npm run build:web && node scripts/dist-win.js --signed",
     "license": "node tools/license.js",
-    "build:manual": "npm run build:web && node scripts/build-manual.js"
+    "build:manual": "npm run build:web && node scripts/build-manual.js",
+    "build:demo": "cd web && vite build --config vite.demo.config.js"
   },
   "dependencies": {
     "express": "^4.22.3",

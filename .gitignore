@@ -12,3 +12,4 @@ EventManager_Data_Preview/
 *.pem
 *.emlicense
 ausgestellte-lizenzen.csv
+web/dist-demo/
