@@ -19,6 +19,7 @@ contextBridge.exposeInMainWorld('em', {
   openBrowser: (url) => call('open-browser', url),
   openDataDir: (sub) => call('open-data-dir', sub),
   copy: (text) => call('copy', text),
+  openManual: () => call('open-manual'),
   backupNow: () => call('backup-now'),
   firewallStatus: () => call('firewall-status'),
   firewallAdd: () => call('firewall-add'),

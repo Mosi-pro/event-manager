@@ -215,3 +215,27 @@ im WLAN, mDNS-Auflösung auf echten Geräten, Zertifikatsinstallation und Benach
 Android-Handys und iPhones (im Test: Chromium mit installiertem Zertifikat unter Linux – Wechsel auf
 HTTPS, Erlaubnis, alle Benachrichtigungsarten und die Anzeige der aktuellen Aufgabe geprüft). Die Windows-EXE wurde statisch geprüft (PE32+ x64-GUI,
 Icon und Versionsinfo eingebettet, vollständiger App-Inhalt im asar-Archiv).
+
+## Lizenzen ausstellen (nur MOSI Media)
+
+Der private Schlüssel `lizenz-privat.pem` gehört **niemals** ins Repository oder zum Kunden. Wer ihn hat, kann beliebige Lizenzen erzeugen.
+
+```
+npm run license -- --key C:\Pfad\lizenz-privat.pem --name "Firma GmbH" --email kunde@firma.de --out firma.emlicense
+npm run license -- --key C:\Pfad\lizenz-privat.pem --name "Firma GmbH" --expires 2027-12-31 --max 200
+npm run license -- --check EM1.xxxx
+```
+
+- Ohne `--max` gilt die Lizenz für unbegrenzt viele Teilnehmer. Ohne `--expires` läuft sie nicht ab.
+- Jede ausgestellte Lizenz wird in `ausgestellte-lizenzen.csv` neben dem privaten Schlüssel protokolliert.
+- Der Kunde trägt den Schlüssel oder die Datei unter Admin → Einstellungen → Lizenz ein.
+- Ohne Lizenz läuft die App als Testversion mit maximal 10 Teilnehmern.
+- Neues Schlüsselpaar (macht alle bisherigen Lizenzen ungültig!): `node tools/license.js --keygen --key neu.pem`
+
+## Handbuch neu erzeugen
+
+`npm run build:manual` nimmt die Bildschirmfotos mit Demodaten neu auf und erzeugt `docs/Handbuch.pdf`. Benötigt wird Playwright mit Chromium. Das Handbuch wird in die EXE eingebaut und lässt sich in der Desktop-App über „Handbuch (PDF)“ öffnen.
+
+## Signierte EXE
+
+Siehe `docs/CODE-SIGNIERUNG.md`: `npm run dist:win:signed` oder den GitHub-Workflow „Windows-Build“.

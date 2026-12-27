@@ -96,6 +96,13 @@
     setText('dataDir', st.dataDirInfo ? `${st.dataDir}${st.dataDirInfo.fallback ? ' – Ausweichordner, da der EXE-Ordner schreibgeschützt ist' : ''}` : st.dataDir);
     setText('version', `Version ${st.version}`);
     $('setupBanner').classList.toggle('hidden', !!st.adminConfigured);
+    const lic = st.license;
+    const li = $('licenseInfo');
+    if (lic) {
+      li.textContent = lic.licensed ? `Lizenziert für ${lic.licensee}` : `Testversion · max. ${lic.maxParticipants} Teilnehmer`;
+      li.className = 'tiny ' + (lic.licensed ? 'dim' : 'trial');
+      li.title = lic.licensed ? `Lizenz-Nr. ${lic.id}` : 'Lizenzschlüssel im Admin-Bereich unter Einstellungen → Lizenz eintragen';
+    }
     $('fwBox').classList.toggle('hidden', st.platform !== 'win32');
   }
 
@@ -151,6 +158,7 @@
   $('btnAdmin').addEventListener('click', () => act(() => window.em.openAdmin()));
   $('btnBrowser').addEventListener('click', () => act(() => window.em.openBrowser(status.urls.local)));
   $('btnDataDir').addEventListener('click', () => act(() => window.em.openDataDir('')));
+  $('btnManual').addEventListener('click', () => act(() => window.em.openManual()));
   $('btnBackups').addEventListener('click', () => act(() => window.em.openDataDir('backups')));
   $('btnLogs').addEventListener('click', () => act(() => window.em.openDataDir('logs')));
   $('btnBackup').addEventListener('click', () => act(() => window.em.backupNow()));

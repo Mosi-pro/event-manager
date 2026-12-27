@@ -1,0 +1,50 @@
+# Baut die Windows-EXE auf einem Windows-Rechner von GitHub.
+# Start: GitHub → Actions → "Windows-Build" → "Run workflow" (oder Tag v* pushen).
+# Signiert automatisch, sobald die Secrets eingetragen sind (siehe docs/CODE-SIGNIERUNG.md),
+# sonst entsteht eine unsignierte EXE.
+name: Windows-Build
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: Tests
+        run: npm test
+      - name: Build (signiert, falls Zertifikat vorhanden)
+        shell: bash
+        env:
+          CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+          AZURE_SIGN_ENDPOINT: ${{ secrets.AZURE_SIGN_ENDPOINT }}
+          AZURE_SIGN_ACCOUNT: ${{ secrets.AZURE_SIGN_ACCOUNT }}
+          AZURE_SIGN_PROFILE: ${{ secrets.AZURE_SIGN_PROFILE }}
+        run: |
+          if [ -n "$CSC_LINK" ] || [ -n "$AZURE_SIGN_ENDPOINT" ]; then
+            npm run dist:win:signed
+          else
+            echo "::warning::Kein Zertifikat hinterlegt – EXE wird unsigniert gebaut (Windows zeigt eine SmartScreen-Warnung)."
+            npm run dist:win
+          fi
+      - name: Signatur prüfen
+        shell: pwsh
+        run: Get-AuthenticodeSignature release/EventManager/EventManager.exe | Format-List Status, StatusMessage, SignerCertificate
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EventManager-Windows
+          path: release/*.zip
+          retention-days: 14

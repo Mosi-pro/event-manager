@@ -101,3 +101,5 @@ input, select, button { font: inherit; color: inherit; }
   .access, .stats, .db, .logs { grid-column: 1 / -1; }
   .stats { grid-template-columns: repeat(4, 1fr); }
 }
+
+.trial { color: #ffbe7a; }

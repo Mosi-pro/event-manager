@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "description": "Offline Event Management & Communication System",
   "main": "electron/main.js",
-  "author": "Event Manager",
+  "author": "MOSI Media",
   "license": "UNLICENSED",
   "private": true,
   "scripts": {
@@ -16,7 +16,10 @@
     "test": "npm run build:web && node --test test/*.test.js",
     "dist:win": "npm run build:web && electron-builder --win dir portable --x64 && node scripts/package-win.js",
     "dist:linux": "npm run build:web && electron-builder --linux dir",
-    "test:electron": "npm run build:web && node scripts/test-electron.js"
+    "test:electron": "npm run build:web && node scripts/test-electron.js",
+    "dist:win:signed": "npm run build:web && node scripts/dist-win.js --signed",
+    "license": "node tools/license.js",
+    "build:manual": "npm run build:web && node scripts/build-manual.js"
   },
   "dependencies": {
     "express": "^4.22.3",
@@ -41,7 +44,7 @@
     "appId": "local.eventmanager.desktop",
     "productName": "EventManager",
     "executableName": "EventManager",
-    "copyright": "Event Manager",
+    "copyright": "© MOSI Media",
     "directories": {
       "output": "dist",
       "buildResources": "build"
@@ -64,7 +67,15 @@
         "dir",
         "portable"
       ],
-      "signAndEditExecutable": true
+      "signAndEditExecutable": true,
+      "signtoolOptions": {
+        "publisherName": "MOSI Media",
+        "signingHashAlgorithms": [
+          "sha256"
+        ],
+        "rfc3161TimeStampServer": "http://timestamp.digicert.com"
+      },
+      "legalTrademarks": "MOSI Media"
     },
     "portable": {
       "artifactName": "EventManager.exe",
@@ -76,6 +87,12 @@
         "dir"
       ],
       "category": "Utility"
-    }
+    },
+    "extraResources": [
+      {
+        "from": "docs/Handbuch.pdf",
+        "to": "Handbuch.pdf"
+      }
+    ]
   }
 }

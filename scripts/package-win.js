@@ -34,7 +34,11 @@ function copyReadme(dir) {
 
 function zip(dir, file) {
   try { fs.unlinkSync(file); } catch (_) { /* ignore */ }
-  execFileSync('zip', ['-r', '-q', '-X', file, path.basename(dir)], { cwd: path.dirname(dir) });
+  if (process.platform === 'win32') {
+    execFileSync('powershell', ['-NoProfile', '-Command', `Compress-Archive -Path '${dir}' -DestinationPath '${file}' -Force`]);
+  } else {
+    execFileSync('zip', ['-r', '-q', '-X', file, path.basename(dir)], { cwd: path.dirname(dir) });
+  }
 }
 
 fs.rmSync(out, { recursive: true, force: true });

@@ -211,6 +211,12 @@ function registerIpc() {
     return shell.openPath(target);
   });
   handle('copy', (text) => { clipboard.writeText(String(text)); return true; });
+  handle('open-manual', async () => {
+    const file = app.isPackaged ? path.join(process.resourcesPath, 'Handbuch.pdf') : path.join(__dirname, '..', 'docs', 'Handbuch.pdf');
+    const err = await shell.openPath(file);
+    if (err) throw new Error('Handbuch konnte nicht geöffnet werden: ' + err);
+    return true;
+  });
   handle('backup-now', () => srv.backups.create('manual'));
   handle('firewall-status', () => checkFirewall());
   handle('firewall-add', () => addFirewallRule());
