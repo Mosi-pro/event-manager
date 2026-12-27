@@ -104,6 +104,7 @@ function mountAdminRoutes(app, srv) {
     if (!partial || b.description !== undefined) out.description = sec.cleanText(b.description, { max: 200, field: 'Beschreibung' });
     if (!partial || b.canRead !== undefined) out.can_read = sec.cleanBool(b.canRead);
     if (!partial || b.canWrite !== undefined) out.can_write = sec.cleanBool(b.canWrite);
+    if (!partial || b.canCheckin !== undefined) out.can_checkin = b.canCheckin === undefined ? 1 : sec.cleanBool(b.canCheckin);
     if (!partial || b.active !== undefined) out.active = b.active === undefined ? 1 : sec.cleanBool(b.active);
     if (out.can_write && out.can_read === 0) throw new sec.ValidationError('Schreibrecht setzt Leserecht voraus');
     return out;
@@ -115,8 +116,8 @@ function mountAdminRoutes(app, srv) {
     const c = codeInput(req.body || {});
     if (repo.findCode(c.code)) throw new sec.HttpError(409, 'Dieser Code existiert bereits');
     const now = Date.now();
-    const { lastId } = db.run('INSERT INTO access_codes(code,label,description,can_read,can_write,active,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)',
-      [c.code, c.label, c.description, c.can_read, c.can_write, c.active, now, now]);
+    const { lastId } = db.run('INSERT INTO access_codes(code,label,description,can_read,can_write,can_checkin,active,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?)',
+      [c.code, c.label, c.description, c.can_read, c.can_write, c.can_checkin, c.active, now, now]);
     audit('code.create', `${c.code} (${c.label})`);
     srv.emitStatus();
     return { code: repo.getCode(lastId) };
@@ -125,11 +126,11 @@ function mountAdminRoutes(app, srv) {
   r.put('/codes/:id', wrap((req) => {
     const id = idParam(req);
     const cur = must(repo.getCode(id), 'Code');
-    const c = codeInput({ ...{ code: cur.code, label: cur.label, description: cur.description, canRead: cur.canRead, canWrite: cur.canWrite, active: cur.active }, ...(req.body || {}) });
+    const c = codeInput({ ...{ code: cur.code, label: cur.label, description: cur.description, canRead: cur.canRead, canWrite: cur.canWrite, canCheckin: cur.canCheckin, active: cur.active }, ...(req.body || {}) });
     const dup = repo.findCode(c.code);
     if (dup && dup.id !== id) throw new sec.HttpError(409, 'Dieser Code existiert bereits');
-    db.run('UPDATE access_codes SET code=?, label=?, description=?, can_read=?, can_write=?, active=?, updated_at=? WHERE id=?',
-      [c.code, c.label, c.description, c.can_read, c.can_write, c.active, Date.now(), id]);
+    db.run('UPDATE access_codes SET code=?, label=?, description=?, can_read=?, can_write=?, can_checkin=?, active=?, updated_at=? WHERE id=?',
+      [c.code, c.label, c.description, c.can_read, c.can_write, c.can_checkin, c.active, Date.now(), id]);
     // Gruppennamen in bestehenden Nachrichten bleiben historisch erhalten.
     audit('code.update', `${c.code}: lesen=${c.can_read ? 'ja' : 'nein'}, schreiben=${c.can_write ? 'ja' : 'nein'}, aktiv=${c.active ? 'ja' : 'nein'}`);
     srv.notifyCodeChanged();
@@ -674,11 +675,8 @@ function mountAdminRoutes(app, srv) {
 
   /** Admin-Sitzungen bleiben nach einer Wiederherstellung gültig. */
   function withSessionsKept(fn) {
-    const sessions = db.all('SELECT * FROM admin_sessions');
-    fn();
-    for (const x of sessions) {
-      db.run('INSERT OR IGNORE INTO admin_sessions(token_hash,created_at,expires_at,ip) VALUES(?,?,?,?)', [x.token_hash, x.created_at, x.expires_at, x.ip]);
-    }
+    if (srv.demoSim) srv.demoSim.stop();
+    srv.restoreKeepingSessions(fn);
   }
 
   function afterRestore(detail) {
@@ -719,6 +717,8 @@ function mountAdminRoutes(app, srv) {
       crew: repo.listCrew(),
       announcements: repo.listAnnouncements({ includeUnpublished: true }),
       messages: db.all('SELECT * FROM messages ORDER BY id').map(mapMessage),
+      shifts: repo.listShifts(),
+      incidents: repo.listIncidents(),
     };
     res.setHeader('Content-Disposition', `attachment; filename="eventmanager-export-${new Date().toISOString().slice(0, 10)}.json"`);
     res.json(data);

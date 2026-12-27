@@ -7,3 +7,8 @@ EventManager_Data/
 .DS_Store
 Thumbs.db
 EventManager_Data_Preview/
+
+# Lizenz: privater Schlüssel niemals einchecken
+*.pem
+*.emlicense
+ausgestellte-lizenzen.csv

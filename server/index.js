@@ -18,6 +18,9 @@ const { listIPv4, primaryIPv4 } = require('./network');
 const sec = require('./security');
 const { mountAdminRoutes } = require('./admin-routes');
 const { schedulePdf, crewPdf } = require('./pdf');
+const { mountFeatureRoutes } = require('./feature-routes');
+const { LicenseManager } = require('./license');
+const { DemoSimulation } = require('./demo');
 const tlsCerts = require('./tls');
 
 const MAX_MESSAGE_LENGTH = 1000;
@@ -36,8 +39,10 @@ const DEFAULT_CONFIG = {
  * kann aber auch eigenständig mit Node.js laufen (server/standalone.js).
  */
 class EventServer extends EventEmitter {
-  constructor({ dataDir, publicDir, limits = {} }) {
+  constructor({ dataDir, publicDir, limits = {}, licensePublicKey }) {
     super();
+    this.limits = limits;
+    this.licensePublicKey = licensePublicKey;
     this.dataDir = dataDir;
     this.publicDir = publicDir || path.join(__dirname, 'public');
     this.paths = {
@@ -69,6 +74,7 @@ class EventServer extends EventEmitter {
     this.loginLimiter = new sec.RateLimiter({ windowMs: 5 * 60000, max: 8 });
     this.chatLimiter = new sec.RateLimiter({ windowMs: 10000, max: 6 });
     this.chatLimiterLong = new sec.RateLimiter({ windowMs: 60000, max: 25 });
+    this.shiftLimiter = new sec.RateLimiter({ windowMs: 10000, max: 4 });
   }
 
   // ---- Initialisierung -----------------------------------------------------
@@ -78,6 +84,8 @@ class EventServer extends EventEmitter {
     await this.db.open();
     this.repo = new Repo(this.db);
     this.repo.seedDefaults();
+    this.license = new LicenseManager(this.paths.config, { publicKeyPem: this.licensePublicKey, trialMax: this.limits.trialMaxParticipants });
+    this.demoSim = new DemoSimulation(this);
     this.backups = new BackupManager({ dir: this.paths.backups, db: this.db, logger: this.logger, keepAuto: this.config.backupKeep });
     try { this.backups.create('startup'); } catch (e) { this.logger.error('Startsicherung fehlgeschlagen: ' + e.message); }
     this.backups.schedule(this.config.backupIntervalMinutes);
@@ -223,6 +231,8 @@ class EventServer extends EventEmitter {
       adminOnline: this.adminSockets.size,
       counts,
       adminConfigured: this.repo ? this.repo.isAdminConfigured() : false,
+      license: this.license ? this.license.info() : null,
+      demo: this.repo ? { active: this.repo.getSetting('demo_active') === '1', simulating: !!(this.demoSim && this.demoSim.running) } : null,
       mdnsActive: !!(this.mdns && this.mdns.active),
       tls: this.tlsInfo(),
       event: this.repo ? this.repo.getEvent() : null,
@@ -300,6 +310,7 @@ class EventServer extends EventEmitter {
 
     this.mountPublicRoutes(app);
     mountAdminRoutes(app, this);
+    mountFeatureRoutes(app, this);
 
     app.use('/api', (req, res) => res.status(404).json({ error: 'Nicht gefunden' }));
 
@@ -460,7 +471,8 @@ class EventServer extends EventEmitter {
       try { this.backups.create('shutdown'); } catch (e) { this.logger.error('Abschlusssicherung fehlgeschlagen: ' + e.message); }
       this.backups.stop();
     }
-    for (const l of [this.joinLimiter, this.loginLimiter, this.chatLimiter, this.chatLimiterLong]) l.stop();
+    if (this.demoSim) this.demoSim.stop();
+    for (const l of [this.joinLimiter, this.loginLimiter, this.chatLimiter, this.chatLimiterLong, this.shiftLimiter]) l.stop();
     if (this.db) this.db.close();
     this.logger.info('Event Manager beendet.');
   }
@@ -489,7 +501,26 @@ class EventServer extends EventEmitter {
   }
 
   participantPublic(p) {
-    return { id: p.id, name: p.name, group: p.group_label, code: p.code, canRead: !!p.can_read, canWrite: !!p.can_write };
+    return { id: p.id, name: p.name, group: p.group_label, code: p.code, canRead: !!p.can_read, canWrite: !!p.can_write, canCheckin: !!p.can_checkin };
+  }
+
+  pdfBrand() { return { ...this.repo.getBranding(), trial: !this.license.info().licensed }; }
+
+  /** Aktive Teilnehmer (je Gerät gezählt, ohne Demo-Crew) und Grenze laut Lizenz. */
+  licenseUsage() {
+    const info = this.license.info();
+    const active = this.db.get(`SELECT COUNT(DISTINCT CASE WHEN device_id<>'' THEN device_id ELSE 'p' || id END) AS n
+      FROM participants WHERE revoked=0 AND banned=0 AND device_id NOT LIKE 'demo-%'`).n;
+    return { active, max: info.maxParticipants, trial: info.trial };
+  }
+
+  /** Datenbank ersetzen, Admin-Sitzungen bleiben gültig. */
+  restoreKeepingSessions(fn) {
+    const sessions = this.db.all('SELECT * FROM admin_sessions');
+    fn();
+    for (const x of sessions) {
+      this.db.run('INSERT OR IGNORE INTO admin_sessions(token_hash,created_at,expires_at,ip) VALUES(?,?,?,?)', [x.token_hash, x.created_at, x.expires_at, x.ip]);
+    }
   }
 
   touchParticipant(p, req) {
@@ -543,6 +574,14 @@ class EventServer extends EventEmitter {
         }
         if (!code.active) throw new sec.HttpError(403, 'Dieser Veranstaltungscode ist derzeit deaktiviert', 'code_inactive');
         if (this.repo.isDeviceBanned(deviceId)) throw new sec.HttpError(403, 'Dieses Gerät wurde vom Administrator gesperrt', 'banned');
+        const usage = this.licenseUsage();
+        const known = deviceId && this.db.get('SELECT 1 AS x FROM participants WHERE device_id=? AND revoked=0 AND banned=0', [deviceId]);
+        if (usage.max && usage.active >= usage.max && !known) {
+          this.logger.warn(`Anmeldung abgelehnt: Teilnehmergrenze ${usage.max} erreicht (${usage.trial ? 'Testversion' : 'Lizenz'})`);
+          throw new sec.HttpError(403, usage.trial
+            ? `Die Testversion erlaubt höchstens ${usage.max} Teilnehmer. Bitte wende dich an die Veranstaltungsleitung.`
+            : `Die Lizenz erlaubt höchstens ${usage.max} Teilnehmer. Bitte wende dich an die Veranstaltungsleitung.`, 'license_limit');
+        }
         const token = sec.randomToken();
         const now = Date.now();
         const { lastId } = this.db.run(`INSERT INTO participants(name,code_id,token_hash,device_id,user_agent,ip,created_at,last_seen)
@@ -572,6 +611,7 @@ class EventServer extends EventEmitter {
         contacts: this.repo.listContacts(),
         announcements: this.repo.listAnnouncements(),
         crew: this.repo.listCrew(),
+        branding: this.repo.getBranding(),
         online: this.onlineCount(),
         me: this.participantPublic(req.participant),
       });
@@ -615,7 +655,7 @@ class EventServer extends EventEmitter {
       try {
         const event = this.repo.getEvent();
         const day = req.query.day ? sec.cleanInt(req.query.day, { min: 1, max: Math.max(1, event.days.length), field: 'Tag' }) : null;
-        const buf = await schedulePdf({ event, schedule: this.repo.listSchedule(), day });
+        const buf = await schedulePdf({ event, schedule: this.repo.listSchedule(), day, brand: this.pdfBrand() });
         sendPdf(res, buf, `Zeitplan-${fileSafe(event.name)}${day ? `-Tag${day}` : ''}.pdf`);
       } catch (e) { next(e); }
     });
@@ -625,7 +665,7 @@ class EventServer extends EventEmitter {
         const event = this.repo.getEvent();
         const phase = req.query.phase ? String(req.query.phase) : null;
         if (phase && !['setup', 'teardown'].includes(phase)) throw new sec.ValidationError('Ungültige Phase');
-        const buf = await crewPdf({ event, tasks: this.repo.listCrew(), phase });
+        const buf = await crewPdf({ event, tasks: this.repo.listCrew(), phase, brand: this.pdfBrand() });
         const label = phase === 'setup' ? 'Aufbauplan' : phase === 'teardown' ? 'Abbauplan' : 'Auf-und-Abbauplan';
         sendPdf(res, buf, `${label}-${fileSafe(event.name)}.pdf`);
       } catch (e) { next(e); }

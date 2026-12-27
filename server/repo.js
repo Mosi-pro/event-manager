@@ -7,7 +7,7 @@ const DEFAULT_CODES = [
   { code: 'TECHNIKLEITUNG', label: 'Technikleitung', description: 'Technische Leitung', can_read: 1, can_write: 1 },
   { code: 'ORGANISATION', label: 'Organisation', description: 'Organisationsteam', can_read: 1, can_write: 1 },
   { code: 'HELFER', label: 'Helfer', description: 'Helferinnen und Helfer', can_read: 1, can_write: 0 },
-  { code: 'GAST', label: 'Gast', description: 'Gäste', can_read: 1, can_write: 0 },
+  { code: 'GAST', label: 'Gast', description: 'Gäste', can_read: 1, can_write: 0, can_checkin: 0 },
 ];
 
 function todayInTz(tz, offsetDays = 0) {
@@ -41,8 +41,8 @@ class Repo {
         { date: todayInTz(tz, 1), label: 'Tag 2' },
       ]));
       for (const c of DEFAULT_CODES) {
-        this.db.run('INSERT OR IGNORE INTO access_codes(code,label,description,can_read,can_write,active,created_at,updated_at) VALUES(?,?,?,?,?,1,?,?)',
-          [c.code, c.label, c.description, c.can_read, c.can_write, now, now]);
+        this.db.run('INSERT OR IGNORE INTO access_codes(code,label,description,can_read,can_write,can_checkin,active,created_at,updated_at) VALUES(?,?,?,?,?,?,1,?,?)',
+          [c.code, c.label, c.description, c.can_read, c.can_write, c.can_checkin === 0 ? 0 : 1, now, now]);
       }
       this.setSetting('seeded', '1');
     });
@@ -62,6 +62,33 @@ class Repo {
     };
   }
 
+  getBranding() {
+    const color = this.getSetting('brand_color', '');
+    return {
+      color: /^#[0-9a-f]{6}$/i.test(color || '') ? color : '',
+      company: this.getSetting('brand_company', '') || '',
+      logo: this.getSetting('brand_logo', '') || '',
+    };
+  }
+
+  // ---- Schichten -----------------------------------------------------------
+  openShift(participantId) {
+    const r = this.db.get('SELECT * FROM shifts WHERE participant_id=? AND check_out IS NULL ORDER BY id DESC LIMIT 1', [participantId]);
+    return r ? mapShift(r) : null;
+  }
+
+  listShifts({ from, to } = {}) {
+    const where = [];
+    const params = [];
+    if (from) { where.push('COALESCE(check_out, ?) >= ?'); params.push(Date.now(), from); }
+    if (to) { where.push('check_in < ?'); params.push(to); }
+    return this.db.all(`SELECT * FROM shifts ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY check_in DESC, id DESC`, params).map(mapShift);
+  }
+
+  listIncidents() {
+    return this.db.all('SELECT * FROM incidents ORDER BY ts DESC, id DESC').map(mapIncident);
+  }
+
   isAdminConfigured() { return !!this.getSetting('admin_hash'); }
 
   // ---- Zugangscodes --------------------------------------------------------
@@ -77,12 +104,12 @@ class Repo {
 
   // ---- Teilnehmer ----------------------------------------------------------
   participantByTokenHash(h) {
-    return this.db.get(`SELECT p.*, c.code AS code, c.label AS group_label, c.can_read, c.can_write, c.active AS code_active
+    return this.db.get(`SELECT p.*, c.code AS code, c.label AS group_label, c.can_read, c.can_write, c.can_checkin, c.active AS code_active
       FROM participants p LEFT JOIN access_codes c ON c.id=p.code_id WHERE p.token_hash=?`, [h]);
   }
 
   participantById(id) {
-    return this.db.get(`SELECT p.*, c.code AS code, c.label AS group_label, c.can_read, c.can_write, c.active AS code_active
+    return this.db.get(`SELECT p.*, c.code AS code, c.label AS group_label, c.can_read, c.can_write, c.can_checkin, c.active AS code_active
       FROM participants p LEFT JOIN access_codes c ON c.id=p.code_id WHERE p.id=?`, [id]);
   }
 
@@ -168,6 +195,7 @@ class Repo {
       schedule: g('SELECT COUNT(*) AS n FROM schedule_items'),
       contacts: g('SELECT COUNT(*) AS n FROM contacts'),
       announcements: g('SELECT COUNT(*) AS n FROM announcements WHERE published=1'),
+      checkedIn: g('SELECT COUNT(*) AS n FROM shifts WHERE check_out IS NULL'),
     };
   }
 }
@@ -175,7 +203,7 @@ class Repo {
 function mapCode(r) {
   return {
     id: r.id, code: r.code, label: r.label, description: r.description,
-    canRead: !!r.can_read, canWrite: !!r.can_write, active: !!r.active,
+    canRead: !!r.can_read, canWrite: !!r.can_write, canCheckin: r.can_checkin === undefined ? true : !!r.can_checkin, active: !!r.active,
     createdAt: r.created_at, updatedAt: r.updated_at,
     participantCount: r.participant_count != null ? r.participant_count : undefined,
   };
@@ -206,6 +234,18 @@ function mapCrewTask(r, assignees) {
   };
 }
 
+function mapShift(r) {
+  const end = r.check_out || Date.now();
+  return {
+    id: r.id, participantId: r.participant_id, name: r.name, group: r.group_label, checkIn: r.check_in, checkOut: r.check_out,
+    open: !r.check_out, minutes: Math.max(0, Math.round((end - r.check_in) / 60000)), note: r.note, source: r.source,
+  };
+}
+
+function mapIncident(r) {
+  return { id: r.id, ts: r.ts, title: r.title, body: r.body, severity: r.severity, location: r.location };
+}
+
 function mapMessage(r) {
   return {
     id: r.id, pid: r.participant_id, name: r.sender_name, group: r.sender_group, body: r.body, ts: r.created_at,
@@ -213,4 +253,4 @@ function mapMessage(r) {
   };
 }
 
-module.exports = { Repo, mapCrewTask, mapCode, mapSchedule, mapContact, mapAnnouncement, mapMessage, todayInTz };
+module.exports = { Repo, mapShift, mapIncident, mapCrewTask, mapCode, mapSchedule, mapContact, mapAnnouncement, mapMessage, todayInTz };

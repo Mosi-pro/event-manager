@@ -2,7 +2,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const NAME_RE = /^eventmanager-\d{8}-\d{6}(?:-\d+)?-(auto|manual|startup|pre-restore|shutdown)\.sqlite$/;
+const NAME_RE = /^eventmanager-\d{8}-\d{6}(?:-\d+)?-(auto|manual|startup|pre-restore|pre-demo|pre-template|shutdown)\.sqlite$/;
 
 function stamp(d = new Date()) {
   const p = (n) => String(n).padStart(2, '0');
@@ -35,7 +35,7 @@ class BackupManager {
   }
 
   prune() {
-    const autos = this.list().filter((b) => b.kind !== 'manual' && b.kind !== 'pre-restore');
+    const autos = this.list().filter((b) => !['manual', 'pre-restore', 'pre-demo', 'pre-template'].includes(b.kind));
     for (const b of autos.slice(this.keepAuto)) {
       try { fs.unlinkSync(path.join(this.dir, b.name)); } catch (_) { /* ignore */ }
     }

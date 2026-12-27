@@ -11,7 +11,12 @@
 const fs = require('fs');
 const path = require('path');
 
-const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 2;
+
+/** Spalten, die in späteren Versionen hinzugekommen sind (Tabelle, Spalte, Definition). */
+const ADDED_COLUMNS = [
+  ['access_codes', 'can_checkin', 'INTEGER NOT NULL DEFAULT 1'],
+];
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS settings (
@@ -127,6 +132,35 @@ CREATE TABLE IF NOT EXISTS admin_sessions (
   expires_at INTEGER NOT NULL,
   ip TEXT NOT NULL DEFAULT ''
 );
+CREATE TABLE IF NOT EXISTS shifts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  participant_id INTEGER,
+  name TEXT NOT NULL,
+  group_label TEXT NOT NULL DEFAULT '',
+  check_in INTEGER NOT NULL,
+  check_out INTEGER,
+  note TEXT NOT NULL DEFAULT '',
+  source TEXT NOT NULL DEFAULT 'qr',
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_shifts_participant ON shifts(participant_id, check_out);
+CREATE INDEX IF NOT EXISTS idx_shifts_in ON shifts(check_in);
+CREATE TABLE IF NOT EXISTS incidents (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  ts INTEGER NOT NULL,
+  title TEXT NOT NULL,
+  body TEXT NOT NULL DEFAULT '',
+  severity INTEGER NOT NULL DEFAULT 0,
+  location TEXT NOT NULL DEFAULT '',
+  created_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS templates (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  data TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS admin_log (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   ts INTEGER NOT NULL,
@@ -174,8 +208,11 @@ class Database {
   _prepare() {
     this.db.run('PRAGMA foreign_keys = ON;');
     this.db.exec(SCHEMA);
-    const v = this.get("SELECT value FROM settings WHERE key='schema_version'");
-    if (!v) this.db.run("INSERT OR REPLACE INTO settings(key,value) VALUES('schema_version', ?)", [String(SCHEMA_VERSION)]);
+    for (const [table, col, def] of ADDED_COLUMNS) {
+      const cols = this.all(`PRAGMA table_info(${table})`).map((c) => c.name);
+      if (!cols.includes(col)) this.db.run(`ALTER TABLE ${table} ADD COLUMN ${col} ${def}`);
+    }
+    this.db.run("INSERT OR REPLACE INTO settings(key,value) VALUES('schema_version', ?)", [String(SCHEMA_VERSION)]);
   }
 
   /** Führt eine schreibende Anweisung aus. Gibt { changes, lastId } zurück. */

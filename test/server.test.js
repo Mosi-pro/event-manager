@@ -19,7 +19,7 @@ let base;
 let adminToken;
 
 async function boot(port) {
-  srv = new EventServer({ dataDir: dir, publicDir: path.join(__dirname, '..', 'web', 'dist'), limits: { joinPerMinute: 1000 } });
+  srv = new EventServer({ dataDir: dir, publicDir: path.join(__dirname, '..', 'web', 'dist'), limits: { joinPerMinute: 1000, trialMaxParticipants: 1000 } });
   await srv.init();
   await srv.start(port);
   base = `http://127.0.0.1:${srv.config.port}`;
