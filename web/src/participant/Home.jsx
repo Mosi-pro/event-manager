@@ -6,6 +6,7 @@ import ScheduleView, { currentAndNext } from './Schedule.jsx';
 import ContactsView from './Contacts.jsx';
 import { NotifyHint } from './Notify.jsx';
 import { MyTasks } from './Crew.jsx';
+import { ShiftCard } from './Shift.jsx';
 
 export const CATEGORY_LABEL = {
   important: 'Wichtige Information',
@@ -128,6 +129,7 @@ export default function Home({ ctx }) {
           <div className="show-sm-block">
             {announcements.length ? <AnnouncementsPanel announcements={announcements} tz={tz} /> : null}
           </div>
+          <ShiftCard ctx={ctx} />
           <NotifyHint ctx={ctx} />
           <MyTasks ctx={ctx} />
           <ScheduleView ctx={ctx} compact />

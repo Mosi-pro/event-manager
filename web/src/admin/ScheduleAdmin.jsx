@@ -4,6 +4,7 @@ import { Empty, Field, Modal, Switch, useTick } from '../lib/ui.jsx';
 import { fmtDateLabel, itemStatus, zonedNow } from '../lib/time.js';
 import { DaySwitcher, defaultDay } from '../participant/Schedule.jsx';
 import { PdfButton } from '../participant/Crew.jsx';
+import { ScheduleImport } from './Extras.jsx';
 
 const EMPTY = { start: '09:00', end: '10:00', title: '', description: '', location: '', responsible: '', category: '', active: true };
 
@@ -12,6 +13,7 @@ export default function ScheduleAdmin({ ctx }) {
   const [data, setData] = useState(null);
   const [day, setDay] = useState(null);
   const [edit, setEdit] = useState(null);
+  const [importing, setImporting] = useState(false);
   useTick(30000);
 
   const load = useCallback(() => api('/api/admin/schedule').then((r) => {
@@ -43,6 +45,7 @@ export default function ScheduleAdmin({ ctx }) {
           <DaySwitcher days={event.days} value={safeDay} onChange={setDay} />
           <PdfButton path={`/api/pdf/zeitplan?day=${encodeURIComponent(safeDay || '')}`} token={ctx.token} name={`Zeitplan-Tag${safeDay}.pdf`} label="PDF Tag" />
           <PdfButton path="/api/pdf/zeitplan" token={ctx.token} name="Zeitplan.pdf" label="PDF komplett" />
+          <button className="btn" onClick={() => setImporting(true)} disabled={!event.days.length}><Icon name="upload" size={16} />Import (Excel)</button>
           <button className="btn primary" onClick={() => setEdit({ ...EMPTY, day: safeDay })} disabled={!event.days.length}><Icon name="plus" size={16} />Programmpunkt</button>
         </div>
       </div>
@@ -95,6 +98,7 @@ export default function ScheduleAdmin({ ctx }) {
         </div>
       )}
       {edit ? <ScheduleEditor ctx={ctx} days={event.days} value={edit} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); load(); }} /> : null}
+      {importing ? <ScheduleImport ctx={ctx} event={event} onClose={() => setImporting(false)} onDone={() => { setImporting(false); load(); }} /> : null}
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { api, deviceId, storage } from '../lib/api.js';
-import { Logo, Icon } from '../lib/icons.jsx';
+import { Icon } from '../lib/icons.jsx';
+import { applyBranding, BrandMark } from '../lib/brand.jsx';
 import { Field } from '../lib/ui.jsx';
 
 export function AuthBackdrop() {
@@ -36,9 +37,11 @@ export default function Login({ onJoined, notice }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [info, setInfo] = useState(null);
+  const [brand, setBrand] = useState(null);
 
   useEffect(() => {
     api('/api/info').then(setInfo).catch(() => setInfo(null));
+    api('/api/branding').then((b) => { setBrand(b); applyBranding(b); }).catch(() => {});
   }, []);
 
   const submit = async (e) => {
@@ -63,8 +66,8 @@ export default function Login({ onJoined, notice }) {
       <AuthBackdrop />
       <div className="auth-card glass fade-in">
         <div className="row" style={{ gap: 12, marginBottom: 26 }}>
-          <span className="logo"><Logo size={32} /></span>
-          <span className="label">Event Manager</span>
+          <span className={`logo ${brand && brand.logo ? 'custom' : ''}`}><BrandMark branding={brand} size={32} /></span>
+          <span className="label">{brand && brand.company ? brand.company : 'Event Manager'}</span>
         </div>
         <h1 className="display">{info ? info.eventName : 'Willkommen'}</h1>
         {info && info.subtitle ? <p className="muted mt-8" style={{ margin: '8px 0 0' }}>{info.subtitle}</p> : null}

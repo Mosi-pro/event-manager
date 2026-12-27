@@ -4,8 +4,9 @@ import { Icon } from '../lib/icons.jsx';
 import { Empty, Field, Switch } from '../lib/ui.jsx';
 import { fmtDateTime, fmtDateLabel } from '../lib/time.js';
 import { fmtBytes } from './Overview.jsx';
+import { BrandingSettings, DemoSettings, LicenseSettings, TemplateSettings } from './Extras.jsx';
 
-const KIND = { manual: 'Manuell', auto: 'Automatisch', startup: 'Programmstart', shutdown: 'Beenden', 'pre-restore': 'Vor Wiederherstellung' };
+const KIND = { manual: 'Manuell', auto: 'Automatisch', startup: 'Programmstart', shutdown: 'Beenden', 'pre-restore': 'Vor Wiederherstellung', 'pre-demo': 'Vor Demo', 'pre-template': 'Vor Vorlage' };
 
 export default function Settings({ ctx }) {
   const { api } = ctx;
@@ -21,9 +22,13 @@ export default function Settings({ ctx }) {
       <div className="home-grid">
         <div className="col" style={{ gap: 14 }}>
           <EventSettings ctx={ctx} data={data} onSaved={load} />
+          <BrandingSettings ctx={ctx} />
+          <TemplateSettings ctx={ctx} />
           <DatabaseSettings ctx={ctx} tz={data.event.timezone} />
         </div>
         <div className="col" style={{ gap: 14 }}>
+          <LicenseSettings ctx={ctx} />
+          <DemoSettings ctx={ctx} />
           <ServerSettings ctx={ctx} data={data} onSaved={load} />
           <AdminCode ctx={ctx} />
         </div>

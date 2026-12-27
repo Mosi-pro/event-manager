@@ -2,7 +2,8 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { io } from 'socket.io-client';
 import { api as rawApi, storage } from '../lib/api.js';
 import { setServerTime, now } from '../lib/time.js';
-import { Icon, Logo } from '../lib/icons.jsx';
+import { Icon } from '../lib/icons.jsx';
+import { applyBranding, BrandMark } from '../lib/brand.jsx';
 import { Field, Spinner, useConfirm, useToast } from '../lib/ui.jsx';
 import { AuthBackdrop } from '../participant/Login.jsx';
 import Overview from './Overview.jsx';
@@ -14,16 +15,20 @@ import Participants from './Participants.jsx';
 import Messages from './Messages.jsx';
 import AnnouncementsAdmin from './AnnouncementsAdmin.jsx';
 import Settings from './Settings.jsx';
+import Shifts from './Shifts.jsx';
+import Reports from './Reports.jsx';
 
 const SECTIONS = [
   { id: 'overview', label: 'Übersicht', C: Overview },
   { id: 'codes', label: 'Zugangscodes', C: Codes },
   { id: 'schedule', label: 'Zeitplan', C: ScheduleAdmin },
   { id: 'crew', label: 'Auf- & Abbau', C: CrewAdmin },
+  { id: 'shifts', label: 'Schichten', C: Shifts },
   { id: 'contacts', label: 'Ansprechpartner', C: ContactsAdmin },
   { id: 'participants', label: 'Teilnehmer', C: Participants },
   { id: 'messages', label: 'Nachrichten', C: Messages },
   { id: 'announcements', label: 'Ankündigungen', C: AnnouncementsAdmin },
+  { id: 'reports', label: 'Berichte', C: Reports },
   { id: 'settings', label: 'Einstellungen', C: Settings },
 ];
 
@@ -117,6 +122,9 @@ function AdminShell({ token, onLogout }) {
   const [stats, setStats] = useState(null);
   const [conn, setConn] = useState(false);
   const [socket, setSocket] = useState(null);
+  const [branding, setBranding] = useState(null);
+  const loadBranding = useCallback(() => rawApi('/api/branding').then((b) => { setBranding(b); applyBranding(b); }).catch(() => {}), []);
+  useEffect(() => { loadBranding(); }, [loadBranding]);
 
   const api = useCallback(async (path, opts = {}) => {
     try {
@@ -148,9 +156,10 @@ function AdminShell({ token, onLogout }) {
       if (err && err.data && err.data.reason === 'admin_unauthenticated') { s.disconnect(); onLogout('Die Admin-Sitzung ist abgelaufen. Bitte erneut anmelden.'); }
     });
     s.on('stats', (st) => { setServerTime(st.serverTime); setStats(st); });
+    s.on('content:changed', (d) => { if (d && (d.kind === 'branding' || d.kind === 'all')) loadBranding(); });
     setSocket(s);
     return () => { s.removeAllListeners(); s.disconnect(); };
-  }, [token, onLogout]);
+  }, [token, onLogout, loadBranding]);
 
   useEffect(() => {
     const onPop = () => setSection(sectionFromPath());
@@ -176,11 +185,15 @@ function AdminShell({ token, onLogout }) {
 
   return (
     <div className="app-shell">
+      {stats && stats.demo && stats.demo.active ? (
+        <div className="demo-banner"><Icon name="sparkle" size={14} />Demo-Modus aktiv{stats.demo.simulating ? ' · Live-Simulation läuft' : ''}
+          <button className="btn xs" onClick={() => go('settings')}>Verwalten</button></div>
+      ) : null}
       {!conn ? <div className="conn-banner"><div className="spinner" style={{ width: 14, height: 14 }} />Live-Verbindung zum Server wird hergestellt …</div> : null}
       <header className="topbar">
         <div className="container" style={{ flexWrap: 'wrap', rowGap: 10 }}>
           <a className="brand" href="/admin" onClick={(e) => { e.preventDefault(); go('overview'); }}>
-            <span className="logo"><Logo /></span>
+            <span className={`logo ${branding && branding.logo ? 'custom' : ''}`}><BrandMark branding={branding} /></span>
             <span className="brand-name">Admin</span>
           </a>
           <nav className="pillnav" aria-label="Admin-Navigation" style={{ order: 3, flexBasis: '100%', maxWidth: '100%' }}>
@@ -188,6 +201,7 @@ function AdminShell({ token, onLogout }) {
           </nav>
           <div className="grow" />
           <div className="row" style={{ gap: 8 }}>
+            {stats && stats.license && stats.license.trial ? <button className="chip orange hide-sm" style={{ cursor: 'pointer' }} onClick={() => go('settings')} title="Lizenz eintragen">Testversion</button> : null}
             {stats ? <span className="chip hide-sm"><span className="dot green" style={{ width: 6, height: 6, boxShadow: 'none' }} />{stats.online} online</span> : null}
             <AdminClock tz={tz} />
             <a className="btn sm ghost hide-sm" href="/" target="_blank" rel="noreferrer">Teilnehmer-Ansicht <Icon name="arrowUpRight" size={14} /></a>

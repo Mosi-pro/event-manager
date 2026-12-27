@@ -2,7 +2,9 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { io } from 'socket.io-client';
 import { api, storage } from '../lib/api.js';
 import { setServerTime } from '../lib/time.js';
-import { Icon, Logo } from '../lib/icons.jsx';
+import { Icon } from '../lib/icons.jsx';
+import { applyBranding, BrandMark } from '../lib/brand.jsx';
+import { useShift, CheckinView } from './Shift.jsx';
 import { Spinner, useToast } from '../lib/ui.jsx';
 import Login from './Login.jsx';
 import Home from './Home.jsx';
@@ -24,7 +26,7 @@ const VIEWS = [
   { id: 'crew', path: '/aufbau-abbau', label: 'Auf- & Abbau', icon: 'wrench' },
 ];
 // Seiten ohne eigenen Navigationseintrag
-const EXTRA_VIEWS = [{ id: 'notify', path: '/benachrichtigungen', label: 'Benachrichtigungen' }];
+const EXTRA_VIEWS = [{ id: 'notify', path: '/benachrichtigungen', label: 'Benachrichtigungen' }, { id: 'checkin', path: '/checkin', label: 'Check-in' }];
 const ALL_VIEWS = [...VIEWS, ...EXTRA_VIEWS];
 
 function viewFromPath() {
@@ -166,6 +168,9 @@ function Session({ token, onLogout }) {
   }, []);
 
   const notify = useNotifications({ socket, state, me: me || (state && state.me), go });
+  const shift = useShift({ token, socket, me: me || (state && state.me) });
+  const branding = state && state.branding;
+  useEffect(() => { applyBranding(branding); }, [branding]);
 
   const doLogout = async () => {
     try { await api('/api/logout', { method: 'POST', token }); } catch (_) { /* offline: lokal abmelden */ }
@@ -188,7 +193,7 @@ function Session({ token, onLogout }) {
     );
   }
 
-  const ctx = { state, me: me || state.me, online, go, chat, token, conn };
+  const ctx = { state, me: me || state.me, online, go, chat, token, conn, socket, shift };
 
   return (
     <div className={`app-shell ${view !== 'chat' ? 'has-tabbar' : ''}`}>
@@ -201,7 +206,7 @@ function Session({ token, onLogout }) {
       <header className="topbar">
         <div className="container">
           <a className="brand" href="/" onClick={(e) => { e.preventDefault(); go('home'); }}>
-            <span className="logo"><Logo /></span>
+            <span className={`logo ${state.branding && state.branding.logo ? 'custom' : ''}`}><BrandMark branding={state.branding} /></span>
             <span className="brand-name ellipsis hide-sm" style={{ maxWidth: 220 }}>{state.event.name}</span>
           </a>
           <nav className="pillnav main-nav" aria-label="Hauptnavigation">
@@ -230,6 +235,7 @@ function Session({ token, onLogout }) {
         {view === 'contacts' && <ContactsView ctx={ctx} full />}
         {view === 'crew' && <CrewView ctx={ctx} />}
         {view === 'notify' && <NotifyView ctx={ctx} notify={notify} />}
+        {view === 'checkin' && <CheckinView ctx={ctx} />}
       </main>
 
       <nav className="tabbar" aria-label="Navigation">

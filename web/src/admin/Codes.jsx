@@ -3,7 +3,7 @@ import { Icon } from '../lib/icons.jsx';
 import { Empty, Field, Modal, Switch } from '../lib/ui.jsx';
 import { fmtDateTime } from '../lib/time.js';
 
-const EMPTY = { code: '', label: '', description: '', canRead: true, canWrite: false, active: true };
+const EMPTY = { code: '', label: '', description: '', canRead: true, canWrite: false, canCheckin: true, active: true };
 
 export default function Codes({ ctx }) {
   const { api, run, confirm, stats } = ctx;
@@ -51,7 +51,7 @@ export default function Codes({ ctx }) {
         {!codes ? <div className="spinner" /> : !codes.length ? <Empty icon="key" title="Noch keine Codes">Lege einen Code an, damit sich Teilnehmer anmelden können.</Empty> : (
           <div className="table-wrap">
             <table className="table">
-              <thead><tr><th>Code</th><th>Gruppe</th><th>Chat lesen</th><th>Chat schreiben</th><th>Aktiv</th><th>Teilnehmer</th><th /></tr></thead>
+              <thead><tr><th>Code</th><th>Gruppe</th><th>Chat lesen</th><th>Chat schreiben</th><th>Zeiterfassung</th><th>Aktiv</th><th>Teilnehmer</th><th /></tr></thead>
               <tbody>
                 {codes.map((c) => (
                   <tr key={c.id} className={c.active ? '' : 'inactive'}>
@@ -59,6 +59,7 @@ export default function Codes({ ctx }) {
                     <td><div>{c.label}</div>{c.description ? <div className="dim tiny">{c.description}</div> : null}</td>
                     <td><Switch checked={c.canRead} label="Chat lesen" onChange={(v) => patch(c, v ? { canRead: true } : { canRead: false, canWrite: false }, 'Leserecht aktualisiert')} /></td>
                     <td><Switch checked={c.canWrite} label="Chat schreiben" onChange={(v) => patch(c, v ? { canWrite: true, canRead: true } : { canWrite: false }, 'Schreibrecht aktualisiert')} /></td>
+                    <td><Switch checked={c.canCheckin} label="Zeiterfassung" onChange={(v) => patch(c, { canCheckin: v }, v ? 'Zeiterfassung aktiviert' : 'Zeiterfassung deaktiviert')} /></td>
                     <td><Switch checked={c.active} label="Aktiv" onChange={(v) => patch(c, { active: v }, v ? 'Code aktiviert' : 'Code deaktiviert – Teilnehmer gesperrt')} /></td>
                     <td><button className="btn xs" onClick={() => showMembers(c)}><Icon name="users" size={13} />{c.participantCount}</button></td>
                     <td>
@@ -104,7 +105,7 @@ function CodeEditor({ ctx, value, onClose, onSaved }) {
     e && e.preventDefault();
     setBusy(true); setError('');
     try {
-      const body = { code: v.code, label: v.label, description: v.description, canRead: v.canRead, canWrite: v.canWrite, active: v.active };
+      const body = { code: v.code, label: v.label, description: v.description, canRead: v.canRead, canWrite: v.canWrite, canCheckin: v.canCheckin, active: v.active };
       if (v.id) await ctx.api(`/api/admin/codes/${v.id}`, { method: 'PUT', body });
       else await ctx.api('/api/admin/codes', { method: 'POST', body });
       ctx.toast({ type: 'success', body: v.id ? 'Code gespeichert' : 'Code erstellt' });
@@ -123,6 +124,7 @@ function CodeEditor({ ctx, value, onClose, onSaved }) {
         <div className="card card-2" style={{ padding: 14 }}>
           <div className="row-between list-item"><div><div>Chat lesen</div><div className="dim tiny">Nachrichten im allgemeinen Chat sehen</div></div><Switch checked={v.canRead} onChange={(x) => setV((o) => ({ ...o, canRead: x, canWrite: x ? o.canWrite : false }))} label="Chat lesen" /></div>
           <div className="row-between list-item"><div><div>Chat schreiben</div><div className="dim tiny">Nachrichten senden (setzt Leserecht voraus)</div></div><Switch checked={v.canWrite} onChange={(x) => setV((o) => ({ ...o, canWrite: x, canRead: x ? true : o.canRead }))} label="Chat schreiben" /></div>
+          <div className="row-between list-item"><div><div>Zeiterfassung</div><div className="dim tiny">Schicht-Check-in per QR-Code an der Station</div></div><Switch checked={v.canCheckin} onChange={set('canCheckin')} label="Zeiterfassung" /></div>
           <div className="row-between list-item"><div><div>Aktiv</div><div className="dim tiny">Deaktivierte Codes sperren Anmeldung und bestehende Teilnehmer</div></div><Switch checked={v.active} onChange={set('active')} label="Aktiv" /></div>
         </div>
         {error ? <div className="form-error">{error}</div> : null}
