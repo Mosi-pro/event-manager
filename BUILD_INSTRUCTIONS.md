@@ -88,6 +88,19 @@ npm run dev:web           # Vite-Dev-Server mit Hot-Reload (Proxy auf localhost:
 ```
 
 ```bash
+npm run iphone            # Geräte-Vorschau: echte App in iPhone-/Android-Rahmen, Live-Reload
+```
+
+Die Geräte-Vorschau startet einen eigenen Server (Port 3100, Daten in `EventManager_Data_Preview`,
+beim ersten Start mit Beispieldaten, Admin-Code `vorschau-1234`), den Vite-Dev-Server (Port 5180) und
+ein eigenes Fenster. Jedes Gerät läuft unter `dN.localhost` und hat dadurch eine eigene Anmeldung;
+so lassen sich mehrere Crew-Mitglieder gleichzeitig testen. Optionen: `npm run iphone -- --browser`
+(Standardbrowser), `--reset` (Daten neu anlegen), `--no-demo`, `--port`, `--web-port`, `--admin-code`.
+Die Seite selbst (`web/preview.html`, `web/src/preview/`) wird nicht in die App gebaut.
+Grenze: Die Vorschau nutzt Chromium; iOS-Systemfunktionen (Benachrichtigungen, Kamera, Hintergrund)
+und Safari-Eigenheiten zeigt nur ein echtes Gerät.
+
+```bash
 npm test                  # Integrationstests (22 Tests) mit dem installierten Node
 npm run test:electron     # dieselben Tests mit der Node-Version aus Electron (= Laufzeit der EXE)
 ```
