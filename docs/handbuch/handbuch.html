@@ -2,377 +2,847 @@
 <html lang="de">
 <head>
 <meta charset="utf-8" />
-<title>Event Manager – Handbuch</title>
+<title>Event Manager 1.0 – Bedienungsanleitung</title>
 <style>
+  @font-face { font-family: Inter; font-weight: 400; font-style: normal; src: url(../../node_modules/@fontsource/inter/files/inter-latin-400-normal.woff2) format('woff2'); }
+  @font-face { font-family: Inter; font-weight: 400; font-style: italic; src: url(../../node_modules/@fontsource/inter/files/inter-latin-400-italic.woff2) format('woff2'); }
+  @font-face { font-family: Inter; font-weight: 500; src: url(../../node_modules/@fontsource/inter/files/inter-latin-500-normal.woff2) format('woff2'); }
+  @font-face { font-family: Inter; font-weight: 600; src: url(../../node_modules/@fontsource/inter/files/inter-latin-600-normal.woff2) format('woff2'); }
   @font-face { font-family: Outfit; font-weight: 300; src: url(../../node_modules/@fontsource/outfit/files/outfit-latin-300-normal.woff2) format('woff2'); }
   @font-face { font-family: Outfit; font-weight: 400; src: url(../../node_modules/@fontsource/outfit/files/outfit-latin-400-normal.woff2) format('woff2'); }
-  @font-face { font-family: Outfit; font-weight: 500; src: url(../../node_modules/@fontsource/outfit/files/outfit-latin-500-normal.woff2) format('woff2'); }
-  @font-face { font-family: Outfit; font-weight: 200; src: url(../../node_modules/@fontsource/outfit/files/outfit-latin-200-normal.woff2) format('woff2'); }
-  @page { size: A4; }
+
+  /* Satzspiegel: Kopf- und Fußzeile setzt das Build-Skript in die Ränder */
+  @page { size: A4; margin: 24mm 20mm 22mm 24mm; }
+  @page cover { margin: 0; }
+
+  :root { --ink: #1c1c1e; --text: #2b2b2e; --mute: #6b6b70; --rule: #cfcfd3; --hair: #e4e4e7; --tint: #f4f4f5; --acc: #d9781a; }
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: Outfit, sans-serif; font-weight: 300; color: #18181b; font-size: 10.6pt; line-height: 1.55; }
-  .page { padding: 4mm 18mm 0; }
-  .cover { height: 263mm; background: #0a0a0b; color: #f4f4f5; padding: 30mm 20mm; display: flex; flex-direction: column; page-break-after: always; margin-top: -14mm; position: relative; overflow: hidden; }
-  .cover .mark { width: 54px; height: 54px; color: #fff; }
-  .cover h1 { font-weight: 200; font-size: 54pt; line-height: 1.02; margin: 26mm 0 6mm; letter-spacing: -0.02em; }
-  .cover p { color: #a1a1aa; font-size: 13pt; max-width: 120mm; margin: 0; }
-  .cover .foot { margin-top: auto; color: #71717a; font-size: 9.5pt; display: flex; justify-content: space-between; }
-  .cover .glow { position: absolute; right: -40mm; top: 70mm; width: 150mm; height: 150mm; border-radius: 50%; background: radial-gradient(circle, rgba(242,145,44,.35), rgba(242,145,44,0) 65%); }
-  .cover img { position: absolute; right: 18mm; bottom: 34mm; width: 64mm; border-radius: 9mm; box-shadow: 0 10mm 30mm rgba(0,0,0,.6); border: 1px solid #27272a; }
-  h2 { font-weight: 300; font-size: 24pt; letter-spacing: -0.01em; margin: 0 0 3mm; page-break-after: avoid; }
-  h2 .n { color: #f2912c; font-weight: 400; margin-right: 3mm; }
-  h3 { font-weight: 500; font-size: 12pt; margin: 6mm 0 1.5mm; page-break-after: avoid; }
-  section { page-break-before: always; }
-  section.flow { page-break-before: auto; margin-top: 10mm; }
-  p { margin: 0 0 2.6mm; }
-  .lead { font-size: 12pt; color: #3f3f46; margin-bottom: 5mm; }
-  ul, ol { margin: 0 0 3mm; padding-left: 5.5mm; }
-  li { margin-bottom: 1.2mm; }
-  b { font-weight: 500; }
-  figure { margin: 4mm 0 5mm; page-break-inside: avoid; }
-  figure img { width: 100%; border-radius: 3mm; border: 1px solid #e4e4e7; display: block; }
-  figcaption { font-size: 8.8pt; color: #71717a; margin-top: 1.6mm; }
-  .row { display: flex; gap: 6mm; align-items: flex-start; }
-  .row > * { flex: 1; min-width: 0; }
-  .phones { display: flex; gap: 5mm; }
-  .phones figure { flex: 1; margin-top: 2mm; }
-  .phones img { border-radius: 4mm; }
-  .note { background: #fff7ed; border-left: 3px solid #f2912c; padding: 3mm 4mm; border-radius: 1.5mm; margin: 3mm 0 4mm; font-size: 10pt; page-break-inside: avoid; }
-  .tip { background: #f0fdf4; border-left: 3px solid #22c55e; padding: 3mm 4mm; border-radius: 1.5mm; margin: 3mm 0 4mm; font-size: 10pt; page-break-inside: avoid; }
-  table { width: 100%; border-collapse: collapse; margin: 2mm 0 4mm; font-size: 9.8pt; page-break-inside: avoid; }
-  th { text-align: left; font-weight: 500; color: #52525b; border-bottom: 1px solid #d4d4d8; padding: 1.6mm 2mm; font-size: 8.8pt; text-transform: uppercase; letter-spacing: .04em; }
-  td { border-bottom: 1px solid #ececee; padding: 1.8mm 2mm; vertical-align: top; }
-  code, .k { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 9pt; background: #f4f4f5; padding: .3mm 1.4mm; border-radius: 1mm; }
-  .toc { columns: 2; column-gap: 10mm; padding: 0; list-style: none; font-size: 11pt; }
-  .toc li { display: flex; gap: 3mm; padding: 1.6mm 0; border-bottom: 1px solid #ececee; break-inside: avoid; }
-  .toc span { color: #f2912c; width: 7mm; }
-  .small { font-size: 9pt; color: #71717a; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { margin: 0; font-family: Inter, Arial, sans-serif; font-size: 9.4pt; line-height: 1.52; color: var(--text); font-feature-settings: "tnum" 0, "cv11" 1; hyphens: auto; }
+  p { margin: 0 0 2.4mm; orphans: 3; widows: 3; }
+  b, strong { font-weight: 600; color: var(--ink); }
+  .ui { font-weight: 600; color: var(--ink); }
+  code, .path { font-family: "Consolas", "DejaVu Sans Mono", monospace; font-size: 8.6pt; color: var(--ink); }
+
+  /* ---------- Titelseite ---------- */
+  .cover { page: cover; position: relative; width: 100%; height: 297mm; overflow: hidden; background: #fff; break-after: page; }
+  .cover .band { position: absolute; left: 0; right: 0; bottom: 0; height: 118mm; background: #111113; }
+  .cover .top { position: absolute; left: 24mm; right: 20mm; top: 22mm; display: flex; justify-content: space-between; align-items: center; font-size: 8.5pt; color: var(--mute); letter-spacing: .06em; text-transform: uppercase; }
+  .cover .top svg { width: 9mm; height: 9mm; color: var(--ink); }
+  .cover .title { position: absolute; left: 24mm; top: 76mm; right: 20mm; }
+  .cover .kind { font-size: 10pt; letter-spacing: .14em; text-transform: uppercase; color: var(--acc); font-weight: 500; }
+  .cover .h1 { font-family: Outfit, Inter, sans-serif; font-weight: 300; font-size: 46pt; line-height: 1.02; letter-spacing: -.02em; color: var(--ink); margin: 5mm 0 0; }
+  .cover .sub { margin-top: 6mm; font-size: 11.5pt; color: var(--mute); max-width: 115mm; line-height: 1.45; }
+  .cover .shot { position: absolute; left: 24mm; right: 20mm; top: 142mm; }
+  .cover .shot img { width: 100%; display: block; border-radius: 2.2mm; box-shadow: 0 0 0 .3mm #2a2a2e, 0 8mm 18mm rgba(0,0,0,.35); }
+  .cover .meta { position: absolute; left: 24mm; right: 20mm; bottom: 16mm; display: flex; justify-content: space-between; color: #a1a1a6; font-size: 8.3pt; }
+  .cover .meta b { color: #fff; font-weight: 500; }
+
+  /* ---------- Vorspann ---------- */
+  .front h2.plain { font-family: Outfit, Inter, sans-serif; font-weight: 300; font-size: 20pt; color: var(--ink); margin: 0 0 6mm; letter-spacing: -.01em; }
+  .front h4 { font-size: 9.4pt; font-weight: 600; color: var(--ink); margin: 7mm 0 2mm; }
+  .front { break-after: page; }
+
+  /* ---------- Inhaltsverzeichnis ---------- */
+  .toc { break-after: page; }
+  .toc ol { list-style: none; margin: 0; padding: 0; }
+  .toc .c { display: flex; align-items: baseline; gap: 2mm; margin-top: 3.2mm; font-weight: 600; color: var(--ink); font-size: 9.8pt; break-inside: avoid; }
+  .toc .s { display: flex; align-items: baseline; gap: 2mm; padding-left: 9mm; font-size: 9pt; color: var(--text); margin-top: .9mm; }
+  .toc .n { width: 9mm; flex: none; }
+  .toc .s .n { width: 10mm; color: var(--mute); }
+  .toc .c .n { color: var(--acc); }
+  .toc .d { flex: 1; border-bottom: .25mm dotted #a9a9ae; transform: translateY(-1mm); min-width: 6mm; }
+  .toc .p { width: 8mm; text-align: right; font-variant-numeric: tabular-nums; flex: none; }
+
+  /* ---------- Kapitel ---------- */
+  section.ch { break-before: page; }
+  .ch-head { display: grid; grid-template-columns: 24mm 1fr; align-items: end; padding-bottom: 4.5mm; border-bottom: .5mm solid var(--ink); margin-bottom: 7mm; }
+  .ch-num { font-family: Outfit, Inter, sans-serif; font-weight: 300; font-size: 40pt; line-height: .9; color: var(--acc); }
+  .ch-kicker { font-size: 7.6pt; letter-spacing: .16em; text-transform: uppercase; color: var(--mute); margin-bottom: 1.2mm; }
+  h2 { font-family: Outfit, Inter, sans-serif; font-weight: 400; font-size: 21pt; line-height: 1.1; letter-spacing: -.01em; color: var(--ink); margin: 0; }
+  h2 .hn { position: absolute; font-size: 1pt; color: transparent; }
+  .intro { font-size: 10.2pt; color: var(--text); margin: 0 0 6mm; max-width: 150mm; line-height: 1.5; }
+  h3 { font-size: 11pt; font-weight: 600; color: var(--ink); margin: 8mm 0 2.6mm; break-after: avoid; display: flex; gap: 3mm; }
+  h3 .hn { color: var(--mute); font-weight: 500; min-width: 9mm; }
+  h4 { font-size: 9.6pt; font-weight: 600; color: var(--ink); margin: 5mm 0 1.6mm; break-after: avoid; }
+  h3 + p, h4 + p { margin-top: 0; }
+
+  ul { margin: 0 0 3mm; padding-left: 4.6mm; }
+  ul li { margin-bottom: 1mm; padding-left: 1mm; }
+  ul li::marker { content: "–  "; color: var(--mute); }
+
+  /* Handlungsschritte */
+  ol.steps { list-style: none; counter-reset: st; margin: 1mm 0 4mm; padding: 0; }
+  ol.steps > li { counter-increment: st; position: relative; padding: 0 0 0 9mm; margin-bottom: 2.2mm; break-inside: avoid; }
+  ol.steps > li::before { content: counter(st); position: absolute; left: 0; top: .2mm; width: 5.4mm; height: 5.4mm; border: .3mm solid var(--ink); border-radius: 50%; font-size: 7.6pt; font-weight: 600; line-height: 5mm; text-align: center; color: var(--ink); }
+  .res { display: block; margin-top: .8mm; color: var(--mute); }
+  .res::before { content: "\2192\00a0 "; color: var(--ink); }
+  .pre { font-size: 8.8pt; color: var(--mute); margin: 0 0 2mm; }
+  .pre b { color: var(--text); font-weight: 600; }
+
+  /* Sicherheits- und Hinweisblöcke */
+  .note { display: grid; grid-template-columns: 24mm 1fr; gap: 0 4mm; border-top: .4mm solid var(--ink); border-bottom: .25mm solid var(--rule); padding: 2.8mm 0 2.8mm; margin: 4mm 0 5mm; break-inside: avoid; font-size: 9pt; }
+  .note .lbl { display: flex; align-items: flex-start; gap: 2mm; font-size: 7.8pt; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--ink); padding-top: .4mm; }
+  .note .lbl svg { width: 4.4mm; height: 4.4mm; flex: none; margin-top: -.6mm; }
+  .note p:last-child, .note ul:last-child { margin-bottom: 0; }
+  .note.warn { border-top-color: var(--acc); }
+  .note.warn .lbl { color: var(--acc); }
+
+  /* Abbildungen */
+  figure { margin: 4mm 0 5mm; break-inside: avoid; }
+  figure .img { position: relative; }
+  figure img { display: block; width: 100%; border: .25mm solid #bdbdc2; }
+  figcaption { font-size: 8.2pt; color: var(--mute); margin-top: 1.8mm; display: flex; gap: 2.5mm; }
+  figcaption .fn { font-weight: 600; color: var(--ink); white-space: nowrap; }
+  .pos { position: absolute; width: 5.2mm; height: 5.2mm; margin: -2.6mm 0 0 -2.6mm; border-radius: 50%; background: var(--acc); color: #fff; font-size: 7.4pt; font-weight: 600; line-height: 5.2mm; text-align: center; box-shadow: 0 0 0 .6mm #fff; }
+  .legend { columns: 2; column-gap: 8mm; font-size: 8.6pt; margin: -2mm 0 5mm; padding: 0; list-style: none; }
+  .legend li { break-inside: avoid; display: flex; gap: 2.5mm; margin-bottom: 1.1mm; }
+  .legend i { font-style: normal; flex: none; width: 4.6mm; height: 4.6mm; border-radius: 50%; background: var(--acc); color: #fff; font-size: 6.8pt; font-weight: 600; text-align: center; line-height: 4.6mm; margin-top: .2mm; }
+  .phones { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6mm; margin: 4mm 0 5mm; break-inside: avoid; }
+  .phones figure { margin: 0; }
+  .phones img { border-radius: 3mm; }
+  .phones.two { grid-template-columns: repeat(3, 1fr); }
+  .side { display: grid; grid-template-columns: 1fr 52mm; gap: 7mm; align-items: start; }
+  .side figure { margin-top: 0; }
+  .half { width: 62%; }
+
+  /* Tabellen */
+  table { width: 100%; border-collapse: collapse; margin: 2mm 0 2mm; font-size: 8.8pt; break-inside: auto; }
+  thead { display: table-header-group; }
+  tr { break-inside: avoid; }
+  th { text-align: left; font-weight: 600; color: var(--ink); border-top: .4mm solid var(--ink); border-bottom: .25mm solid var(--ink); padding: 1.6mm 2.5mm 1.6mm 0; font-size: 8.2pt; }
+  td { border-bottom: .2mm solid var(--hair); padding: 1.7mm 2.5mm 1.7mm 0; vertical-align: top; }
+  tbody tr:last-child td { border-bottom: .25mm solid var(--rule); }
+  .tcap { font-size: 8.2pt; color: var(--mute); margin: 0 0 5mm; display: flex; gap: 2.5mm; }
+  .tcap .fn { font-weight: 600; color: var(--ink); }
+  td.k { width: 34%; font-weight: 500; color: var(--ink); }
+
+  /* Checkliste */
+  .check { list-style: none; padding: 0; margin: 0 0 4mm; }
+  .check li { display: flex; gap: 3mm; padding: 1.5mm 0; border-bottom: .2mm solid var(--hair); break-inside: avoid; }
+  .check li::before { content: ""; flex: none; width: 3.6mm; height: 3.6mm; border: .3mm solid var(--ink); margin-top: .5mm; }
+
+  /* Systemskizze */
+  .diagram { margin: 4mm 0 2mm; border: .25mm solid var(--rule); padding: 5mm 4mm 3mm; break-inside: avoid; }
+  .diagram svg { width: 100%; display: block; }
+
+  .small { font-size: 8.3pt; color: var(--mute); }
+  .backpage { break-before: page; position: relative; height: 240mm; }
+  .backpage .box { position: absolute; left: 0; right: 0; bottom: 0; border-top: .5mm solid var(--ink); padding-top: 5mm; display: grid; grid-template-columns: 1fr 1fr; gap: 8mm; font-size: 8.8pt; }
 </style>
 </head>
 <body>
 
+<!-- ====================================================== Titelseite -->
 <div class="cover">
-  <svg class="mark" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M5 13 13 5"/><path d="M5 20 20 5"/><path d="M5 27 27 5"/><path d="M12 27 27 12"/><path d="M19 27 27 19"/></svg>
-  <div class="glow"></div>
-  <h1>Event<br />Manager</h1>
-  <p>Handbuch für Veranstalter, Produktionsleitung und Admins. Ein Laptop, ein WLAN – alle informiert.</p>
-  <img src="img/phone-home.jpg" alt="" />
-  <div class="foot"><span>MOSI Media · hello@mosi-media.de</span><span>Version 1.0</span></div>
+  <div class="top">
+    <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M5 13 13 5"/><path d="M5 20 20 5"/><path d="M5 27 27 5"/><path d="M12 27 27 12"/><path d="M19 27 27 19"/></svg>
+    <span>MOSI Media</span>
+  </div>
+  <div class="title">
+    <div class="kind">Bedienungsanleitung</div>
+    <div class="h1">Event Manager</div>
+    <p class="sub">Lokale Informations- und Kommunikationsplattform für Veranstaltungen. Installation, Inbetriebnahme und Betrieb.</p>
+  </div>
+  <div class="band"></div>
+  <div class="shot"><img src="img/desktop-running.jpg" alt="" /></div>
+  <div class="meta"><span><b>Version 1.0</b> &nbsp;·&nbsp; Ausgabe 01/2027 &nbsp;·&nbsp; Dok.-Nr. EM-BA-DE-100</span><span>Deutsch</span></div>
 </div>
 
-<div class="page">
-  <h2>Inhalt</h2>
-  <ul class="toc">
-    <li><span>1</span>Was der Event Manager macht</li>
-    <li><span>2</span>Vorbereitung &amp; Installation</li>
-    <li><span>3</span>Erster Start</li>
-    <li><span>4</span>Teilnehmer verbinden</li>
-    <li><span>5</span>Zugangscodes &amp; Rechte</li>
-    <li><span>6</span>Zeitplan &amp; Excel-Import</li>
-    <li><span>7</span>Ankündigungen &amp; Chat</li>
-    <li><span>8</span>Auf- &amp; Abbau</li>
-    <li><span>9</span>Schichten &amp; Check-in</li>
-    <li><span>10</span>Berichte &amp; Vorfälle</li>
-    <li><span>11</span>Branding</li>
-    <li><span>12</span>Vorlagen</li>
-    <li><span>13</span>Demo-Modus</li>
-    <li><span>14</span>Lizenz</li>
-    <li><span>15</span>Sicherungen &amp; Daten</li>
-    <li><span>16</span>Die App auf dem Handy</li>
-    <li><span>17</span>Sicherheit &amp; Datenschutz</li>
-    <li><span>18</span>Fehlerbehebung</li>
+<!-- ====================================================== Zu diesem Dokument -->
+<div class="front">
+  <h2 class="plain">Zu diesem Dokument</h2>
+  <p>Diese Anleitung beschreibt Installation, Inbetriebnahme und Bedienung des Event Managers in der Version 1.0 für Windows. Sie richtet sich an Veranstalter, Produktionsleitung und alle Personen, die den Event Manager auf dem Veranstaltungsrechner einrichten und während der Veranstaltung betreuen.</p>
+  <p>Lesen Sie die Kapitel 2 bis 5 vor dem ersten Einsatz vollständig. Die übrigen Kapitel können Sie bei Bedarf nachschlagen. Bewahren Sie die Anleitung zusammen mit dem Programm auf.</p>
+
+  <h4>Dokumentinformation</h4>
+  <table>
+    <tbody>
+      <tr><td class="k">Produkt</td><td>Event Manager für Windows 10 und 11 (64 Bit)</td></tr>
+      <tr><td class="k">Softwareversion</td><td>1.0</td></tr>
+      <tr><td class="k">Dokumentnummer</td><td>EM-BA-DE-100</td></tr>
+      <tr><td class="k">Ausgabe</td><td>01/2027</td></tr>
+      <tr><td class="k">Herausgeber</td><td>MOSI Media, Mühlfelder Str. 40c, 82211 Herrsching</td></tr>
+    </tbody>
+  </table>
+
+  <h4>Darstellungskonventionen</h4>
+  <table>
+    <thead><tr><th style="width:34%">Darstellung</th><th>Bedeutung</th></tr></thead>
+    <tbody>
+      <tr><td><span class="ui">Server starten</span></td><td>Schaltfläche, Menüpunkt oder Feld der Bedienoberfläche</td></tr>
+      <tr><td><span class="ui">Einstellungen &gt; Lizenz</span></td><td>Navigationspfad: nacheinander auszuwählende Bereiche</td></tr>
+      <tr><td><code>EventManager_Data</code></td><td>Datei, Ordner, Adresse oder einzugebender Text</td></tr>
+      <tr><td><span style="display:inline-block;width:4.6mm;height:4.6mm;border:.3mm solid #1c1c1e;border-radius:50%;text-align:center;font-size:7pt;font-weight:600;line-height:4.2mm">1</span>&nbsp; Handlungsschritt</td><td>Schritte in der angegebenen Reihenfolge ausführen</td></tr>
+      <tr><td>&rarr;&nbsp; Ergebnis</td><td>Reaktion des Systems auf den vorangehenden Schritt</td></tr>
+      <tr><td><span style="display:inline-block;width:4.6mm;height:4.6mm;border-radius:50%;background:#d9781a;color:#fff;text-align:center;font-size:6.8pt;font-weight:600;line-height:4.6mm">3</span>&nbsp; Positionsnummer</td><td>Verweis auf ein Element in einer Abbildung</td></tr>
+    </tbody>
+  </table>
+
+  <h4>Hinweisblöcke</h4>
+  <div class="note warn" style="margin-top:2mm"><div class="lbl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3 2 21h20L12 3Z"/><path d="M12 10v5M12 18v.01" stroke-linecap="round"/></svg>Wichtig</div><div><p>Kennzeichnet Handlungen, bei denen Daten verloren gehen oder Teilnehmer den Zugang verlieren können, wenn der Hinweis nicht beachtet wird.</p></div></div>
+  <div class="note"><div class="lbl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7.5v.01" stroke-linecap="round"/></svg>Hinweis</div><div><p>Ergänzende Informationen zum Verständnis oder zur Arbeitserleichterung.</p></div></div>
+
+  <h4>Urheberrecht und Marken</h4>
+  <p class="small">© 2027 MOSI Media. Alle Rechte vorbehalten. Weitergabe und Vervielfältigung dieses Dokuments sind nur für den Betrieb einer lizenzierten Installation gestattet. Technische Änderungen vorbehalten. Windows und Excel sind Marken der Microsoft Corporation. iPhone und Safari sind Marken der Apple Inc. Android und Chrome sind Marken der Google LLC. Alle in dieser Anleitung gezeigten Personen, Firmen und Veranstaltungen sind frei erfunden.</p>
+</div>
+
+<!-- ====================================================== Inhalt -->
+<div class="toc">
+  <h2 class="plain" style="font-family:Outfit,Inter,sans-serif;font-weight:300;font-size:20pt;margin:0 0 4mm">Inhalt</h2>
+  <ol id="toc"></ol>
+</div>
+
+<!-- ====================================================== 1 -->
+<section class="ch" data-title="Produktbeschreibung">
+  <p class="intro">Der Event Manager stellt allen Beteiligten einer Veranstaltung aktuelle Informationen auf dem eigenen Smartphone bereit. Das System arbeitet ausschließlich im lokalen Netzwerk des Veranstaltungsorts und benötigt keine Internetverbindung.</p>
+
+  <h3>Bestimmungsgemäße Verwendung</h3>
+  <p>Der Event Manager dient der Information und Koordination von Crew, Technik, Helfern und Gästen während einer Veranstaltung. Er ersetzt keine Sicherheits- oder Alarmierungseinrichtungen. Für sicherheitsrelevante Durchsagen sind die am Veranstaltungsort vorgeschriebenen Kommunikationswege zu verwenden.</p>
+
+  <h3>Systemaufbau</h3>
+  <p>Das System besteht aus drei Teilen. Alle Geräte sind mit demselben WLAN verbunden.</p>
+  <div class="diagram">
+    <svg viewBox="0 0 560 150" font-family="Inter, Arial" font-size="10" fill="#1c1c1e">
+      <g fill="none" stroke="#1c1c1e" stroke-width="1.1">
+        <rect x="10" y="30" width="150" height="78" rx="4"/>
+        <path d="M40 108h90l12 14H28z"/>
+        <rect x="215" y="46" width="130" height="44" rx="22"/>
+        <rect x="410" y="14" width="40" height="70" rx="7"/><rect x="462" y="24" width="40" height="70" rx="7"/><rect x="514" y="34" width="38" height="70" rx="7"/>
+      </g>
+      <g stroke="#1c1c1e" stroke-width="1" stroke-dasharray="3 3"><path d="M160 68h55"/><path d="M345 68h60"/></g>
+      <g fill="#d9781a"><circle cx="85" cy="58" r="3"/><circle cx="280" cy="68" r="3"/></g>
+      <text x="85" y="78" text-anchor="middle" font-weight="600">Veranstaltungsrechner</text>
+      <text x="85" y="92" text-anchor="middle" fill="#6b6b70">Desktop-App und Server</text>
+      <text x="280" y="72" text-anchor="middle" dx="12" font-weight="600">WLAN</text>
+      <text x="480" y="124" text-anchor="middle" font-weight="600">Smartphones und Tablets</text>
+      <text x="480" y="138" text-anchor="middle" fill="#6b6b70">Browser, keine Installation</text>
+      <text x="280" y="112" text-anchor="middle" fill="#6b6b70">Router oder Access Point,</text>
+      <text x="280" y="125" text-anchor="middle" fill="#6b6b70">Internet nicht erforderlich</text>
+    </svg>
+  </div>
+  <p class="tcap" style="margin-top:0"><span class="fn" data-fig>Abb.</span><span>Systemaufbau</span></p>
+
+  <table>
+    <thead><tr><th style="width:26%">Komponente</th><th>Funktion</th></tr></thead>
+    <tbody>
+      <tr><td class="k">Desktop-App</td><td>Startet und überwacht den Server auf dem Veranstaltungsrechner. Zeigt Adresse und QR-Code für Teilnehmer, Live-Zahlen, Datenbankstatus und Protokoll.</td></tr>
+      <tr><td class="k">Admin-Bereich</td><td>Verwaltungsoberfläche im Browser. Zeitplan, Ankündigungen, Chat, Zugangscodes, Schichten, Berichte und Einstellungen. Geschützt durch den Admin-Code.</td></tr>
+      <tr><td class="k">Teilnehmer-App</td><td>Webanwendung für Smartphones. Wird per QR-Code geöffnet und zeigt Programm, Ankündigungen, Chat, Ansprechpartner und persönliche Aufgaben.</td></tr>
+    </tbody>
+  </table>
+  <p class="tcap"><span class="fn" data-tab>Tab.</span><span>Komponenten</span></p>
+
+  <h3>Funktionsumfang</h3>
+  <table>
+    <thead><tr><th style="width:26%">Funktion</th><th>Beschreibung</th><th style="width:12%">Kapitel</th></tr></thead>
+    <tbody>
+      <tr><td class="k">Zeitplan</td><td>Programm je Veranstaltungstag, Verschieben im laufenden Betrieb, Import aus Excel, Ausgabe als PDF</td><td data-ref="zeitplan"></td></tr>
+      <tr><td class="k">Ankündigungen und Chat</td><td>Mitteilungen an alle mit Priorität, allgemeiner Chat mit Moderation</td><td data-ref="kommunikation"></td></tr>
+      <tr><td class="k">Auf- und Abbau</td><td>Aufgaben mit Zeit, Ort und Personalbedarf, Zuweisung an Teilnehmer</td><td data-ref="aufbau"></td></tr>
+      <tr><td class="k">Zeiterfassung</td><td>Ein- und Auschecken per QR-Code, Export der Arbeitszeiten</td><td data-ref="schichten"></td></tr>
+      <tr><td class="k">Berichte</td><td>Erfassung von Vorfällen, Event-Bericht als PDF</td><td data-ref="berichte"></td></tr>
+      <tr><td class="k">Branding und Vorlagen</td><td>Logo und Farbe des Veranstalters, wiederverwendbare Veranstaltungsvorlagen</td><td data-ref="einstellungen"></td></tr>
+    </tbody>
+  </table>
+  <p class="tcap"><span class="fn" data-tab>Tab.</span><span>Funktionsumfang</span></p>
+</section>
+
+<!-- ====================================================== 2 -->
+<section class="ch" data-title="Installation">
+  <p class="intro">Der Event Manager wird als portables Programm ausgeliefert. Er muss nicht installiert werden und kann auch von einem USB-Stick gestartet werden.</p>
+
+  <h3>Systemvoraussetzungen</h3>
+  <table>
+    <thead><tr><th style="width:26%">Gerät</th><th>Anforderung</th></tr></thead>
+    <tbody>
+      <tr><td class="k">Veranstaltungsrechner</td><td>Windows 10 oder 11, 64 Bit. Mindestens 4 GB Arbeitsspeicher und 500 MB freier Speicherplatz.</td></tr>
+      <tr><td class="k">Netzwerk</td><td>WLAN-Router oder Access Point, mit dem Rechner und Smartphones verbunden sind. Eine Internetverbindung ist nicht erforderlich. Bei vielen Teilnehmern professionelle Access Points mit ausreichender Kapazität verwenden.</td></tr>
+      <tr><td class="k">Smartphones</td><td>Aktueller Browser: Safari auf dem iPhone, Chrome auf Android. Eine App-Installation ist nicht erforderlich.</td></tr>
+    </tbody>
+  </table>
+  <p class="tcap"><span class="fn" data-tab>Tab.</span><span>Systemvoraussetzungen</span></p>
+
+  <h3>Programm einrichten</h3>
+  <ol class="steps">
+    <li>ZIP-Archiv <code>EventManager-Windows-portable.zip</code> vollständig entpacken, zum Beispiel nach <code>C:\EventManager</code>.</li>
+    <li><code>EventManager.exe</code> im entpackten Ordner doppelklicken.<span class="res">Die Desktop-App startet. Beim ersten Start wird neben dem Programm der Ordner <code>EventManager_Data</code> angelegt.</span></li>
+  </ol>
+  <div class="note warn"><div class="lbl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3 2 21h20L12 3Z"/><path d="M12 10v5M12 18v.01" stroke-linecap="round"/></svg>Wichtig</div><div><p>Das Programm nicht direkt aus dem ZIP-Archiv heraus starten. Der Ordner muss beschreibbar sein, da dort alle Daten gespeichert werden. Schreibgeschützte Orte wie <code>C:\Programme</code> sind nicht geeignet.</p></div></div>
+
+  <h3>Windows-Sicherheitsabfragen</h3>
+  <h4>SmartScreen</h4>
+  <p>Erscheint beim Start die Meldung <span class="ui">Der Computer wurde durch Windows geschützt</span>, wählen Sie <span class="ui">Weitere Informationen &gt; Trotzdem ausführen</span>. Bei signierten Programmversionen ist als Herausgeber MOSI Media angegeben.</p>
+  <h4>Firewall</h4>
+  <p>Beim ersten Start des Servers fragt Windows nach dem Netzwerkzugriff. Erlauben Sie den Zugriff für <span class="ui">private Netzwerke</span>. Ohne diese Freigabe können die Smartphones den Server nicht erreichen.</p>
+
+  <h3>Datenordner</h3>
+  <p>Alle Daten liegen im Ordner <code>EventManager_Data</code> neben dem Programm.</p>
+  <table>
+    <thead><tr><th style="width:26%">Unterordner</th><th>Inhalt</th></tr></thead>
+    <tbody>
+      <tr><td><code>database</code></td><td>Datenbank der Veranstaltung</td></tr>
+      <tr><td><code>backups</code></td><td>Automatische und manuelle Sicherungen</td></tr>
+      <tr><td><code>config</code></td><td>Einstellungen, Lizenzschlüssel, Zertifikate</td></tr>
+      <tr><td><code>logs</code></td><td>Protokolldateien für die Fehlersuche</td></tr>
+    </tbody>
+  </table>
+  <p class="tcap"><span class="fn" data-tab>Tab.</span><span>Inhalt des Datenordners</span></p>
+  <p>Für einen Wechsel auf einen anderen Rechner kopieren Sie den Programmordner einschließlich <code>EventManager_Data</code>.</p>
+</section>
+
+<!-- ====================================================== 3 -->
+<section class="ch" data-title="Inbetriebnahme" data-key="inbetriebnahme">
+  <p class="intro">Bei der ersten Inbetriebnahme legen Sie den Admin-Code fest und starten den Server. Danach können sich Teilnehmer verbinden.</p>
+
+  <h3>Admin-Code festlegen</h3>
+  <p>Der Admin-Code schützt den Admin-Bereich. Er wird nur als kryptografischer Hash gespeichert und kann nicht ausgelesen werden.</p>
+  <ol class="steps">
+    <li>Im Dialog <span class="ui">Admin-Code festlegen</span> einen Code mit mindestens 6 Zeichen eingeben und wiederholen.</li>
+    <li><span class="ui">Speichern</span> wählen.<span class="res">Der Dialog schließt sich. Der Admin-Bereich ist ab jetzt mit diesem Code geschützt.</span></li>
+  </ol>
+  <figure><div class="img"><img src="img/desktop-setup.jpg" alt="" /></div><figcaption><span class="fn" data-fig>Abb.</span><span>Ersteinrichtung in der Desktop-App</span></figcaption></figure>
+  <div class="note warn"><div class="lbl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3 2 21h20L12 3Z"/><path d="M12 10v5M12 18v.01" stroke-linecap="round"/></svg>Wichtig</div><div><p>Notieren Sie den Admin-Code und bewahren Sie ihn sicher auf. Ein vergessener Code kann aus Sicherheitsgründen nicht über die Oberfläche zurückgesetzt werden.</p></div></div>
+
+  <h3>Server starten</h3>
+  <ol class="steps">
+    <li>Falls erforderlich unter <span class="ui">Verbindung</span> den Port ändern. Voreingestellt ist Port 3000.</li>
+    <li><span class="ui">Server starten</span> wählen.<span class="res">Die Statusanzeige wechselt auf <span class="ui">Server läuft</span>. Adresse und QR-Code für die Teilnehmer werden angezeigt.</span></li>
+  </ol>
+  <p>Mit der Option <span class="ui">Server beim Programmstart automatisch starten</span> startet der Server künftig ohne weitere Eingabe.</p>
+
+  <h3>Desktop-App im Überblick</h3>
+  <figure><div class="img"><img src="img/desktop-running.jpg" alt="" />
+    <span class="pos" style="left:1.6%;top:11.5%">1</span>
+    <span class="pos" style="left:1.6%;top:37.5%">2</span>
+    <span class="pos" style="left:28.4%;top:22%">3</span>
+    <span class="pos" style="left:44.6%;top:15.6%">4</span>
+    <span class="pos" style="left:66.4%;top:12.6%">5</span>
+    <span class="pos" style="left:27.2%;top:58.7%">6</span>
+    <span class="pos" style="left:66.4%;top:58.7%">7</span>
+    <span class="pos" style="left:1.6%;top:75.6%">8</span>
+  </div><figcaption><span class="fn" data-fig>Abb.</span><span>Desktop-App bei laufendem Server</span></figcaption></figure>
+  <ul class="legend">
+    <li><i>1</i><span>Serverstatus, Starten und Stoppen</span></li>
+    <li><i>2</i><span>Port, Netzwerkadresse, automatischer Start</span></li>
+    <li><i>3</i><span>QR-Code für Teilnehmer</span></li>
+    <li><i>4</i><span>Adresse im WLAN, kopierbar</span></li>
+    <li><i>5</i><span>Live-Zahlen: verbunden, angemeldet, Nachrichten</span></li>
+    <li><i>6</i><span>Datenbank, Sicherungen, Datenordner</span></li>
+    <li><i>7</i><span>Serverprotokoll</span></li>
+    <li><i>8</i><span>Admin-Bereich, Teilnehmeransicht, Datenordner, Handbuch</span></li>
+  </ul>
+  <div class="note"><div class="lbl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7.5v.01" stroke-linecap="round"/></svg>Hinweis</div><div><p>Die Adresse wird vom Router vergeben und kann sich nach einem Neustart ändern. Weisen Sie dem Veranstaltungsrechner im Router eine feste IP-Adresse zu, damit ausgedruckte QR-Codes gültig bleiben.</p></div></div>
+</section>
+
+<!-- ====================================================== 4 -->
+<section class="ch" data-title="Admin-Bereich">
+  <p class="intro">Im Admin-Bereich verwalten Sie die Veranstaltung. Er läuft im Browser und kann auf dem Veranstaltungsrechner oder auf jedem anderen Gerät im WLAN geöffnet werden, zum Beispiel auf einem Tablet am Produktionstisch.</p>
+
+  <h3>Anmelden</h3>
+  <ol class="steps">
+    <li>In der Desktop-App <span class="ui">Admin-Bereich öffnen</span> wählen. Auf einem anderen Gerät die Teilnehmeradresse mit dem Zusatz <code>/admin</code> aufrufen, zum Beispiel <code>http://192.168.1.20:3000/admin</code>.</li>
+    <li>Admin-Code eingeben und bestätigen.<span class="res">Die Übersicht wird angezeigt.</span></li>
+  </ol>
+
+  <h3>Übersicht</h3>
+  <figure><div class="img"><img src="img/admin-overview.jpg" alt="" />
+    <span class="pos" style="left:2%;top:2.4%">1</span>
+    <span class="pos" style="left:59.6%;top:4%">2</span>
+    <span class="pos" style="left:1.7%;top:8%">3</span>
+    <span class="pos" style="left:1.7%;top:28.3%">4</span>
+    <span class="pos" style="left:1.7%;top:47.2%">5</span>
+    <span class="pos" style="left:62.6%;top:47.2%">6</span>
+  </div><figcaption><span class="fn" data-fig>Abb.</span><span>Übersicht im Admin-Bereich</span></figcaption></figure>
+  <ul class="legend">
+    <li><i>1</i><span>Logo bzw. Veranstalter-Branding</span></li>
+    <li><i>2</i><span>Lizenzstatus, Teilnehmer online, Serverzeit, Abmelden</span></li>
+    <li><i>3</i><span>Navigation zu allen Bereichen</span></li>
+    <li><i>4</i><span>Kennzahlen, jeweils mit Sprung in den Bereich</span></li>
+    <li><i>5</i><span>Chat-Aktivität der letzten 12 Stunden</span></li>
+    <li><i>6</i><span>QR-Code und Adresse für Teilnehmer</span></li>
   </ul>
 
-  <section class="flow">
-    <h2><span class="n">1</span>Was der Event Manager macht</h2>
-    <p class="lead">Der Event Manager ist die Informationszentrale für Crew, Technik, Helfer und Gäste. Er läuft komplett auf einem Laptop im Veranstaltungs-WLAN – ohne Internet, ohne Cloud, ohne App-Store.</p>
-    <ul>
-      <li><b>Teilnehmer</b> öffnen die App per QR-Code im Handy-Browser: Programm, „Jetzt läuft“, Ankündigungen, Chat, Ansprechpartner und ihre Auf-/Abbauaufgaben.</li>
-      <li><b>Admins</b> steuern alles über den Admin-Bereich: Zeitplan live verschieben, Ankündigungen veröffentlichen, Chat moderieren, Zugänge sperren.</li>
-      <li><b>Zeiterfassung</b>: Die Crew checkt per QR-Code am Laptop ein und aus. Die Stunden gibt es als Excel und PDF.</li>
-      <li><b>Dokumentation</b>: Vorfälle erfassen und nach dem Event einen Bericht als PDF erstellen – mit Ihrem Logo.</li>
-    </ul>
-  </section>
-</div>
-
-<section class="page">
-  <h2><span class="n">2</span>Vorbereitung &amp; Installation</h2>
-  <h3>Was Sie brauchen</h3>
+  <h3>Bereiche</h3>
   <table>
-    <tr><th>Gerät</th><th>Anforderung</th></tr>
-    <tr><td>Event-Laptop</td><td>Windows 10 oder 11 (64 Bit), 4 GB RAM, 500 MB freier Speicher. Netzteil angeschlossen, Energiesparmodus aus.</td></tr>
-    <tr><td>WLAN</td><td>Ein WLAN-Router oder Access Point, mit dem sich Laptop und Handys verbinden. <b>Internet ist nicht nötig.</b> Für große Events: professionelle Access Points mit genug Kapazität.</td></tr>
-    <tr><td>Handys</td><td>Aktueller Browser: Safari (iPhone) oder Chrome (Android). Keine App-Installation.</td></tr>
+    <thead><tr><th style="width:26%">Bereich</th><th>Zweck</th><th style="width:12%">Kapitel</th></tr></thead>
+    <tbody>
+      <tr><td class="k">Zugangscodes</td><td>Gruppen und ihre Rechte</td><td data-ref="teilnehmer"></td></tr>
+      <tr><td class="k">Zeitplan</td><td>Programm der Veranstaltung</td><td data-ref="zeitplan"></td></tr>
+      <tr><td class="k">Auf- &amp; Abbau</td><td>Aufgaben für Aufbau und Abbau</td><td data-ref="aufbau"></td></tr>
+      <tr><td class="k">Schichten</td><td>Zeiterfassung und Check-in-Station</td><td data-ref="schichten"></td></tr>
+      <tr><td class="k">Ansprechpartner</td><td>Kontakte, die Teilnehmer mit einem Tippen anrufen können</td><td data-ref="teilnehmer"></td></tr>
+      <tr><td class="k">Teilnehmer</td><td>Angemeldete Personen, Abmelden und Sperren</td><td data-ref="teilnehmer"></td></tr>
+      <tr><td class="k">Nachrichten</td><td>Chat lesen, schreiben und moderieren</td><td data-ref="kommunikation"></td></tr>
+      <tr><td class="k">Ankündigungen</td><td>Mitteilungen an alle Teilnehmer</td><td data-ref="kommunikation"></td></tr>
+      <tr><td class="k">Berichte</td><td>Vorfälle und Event-Bericht</td><td data-ref="berichte"></td></tr>
+      <tr><td class="k">Einstellungen</td><td>Veranstaltung, Branding, Vorlagen, Demo-Modus, Lizenz, Sicherungen</td><td data-ref="einstellungen"></td></tr>
+    </tbody>
   </table>
-  <h3>Installation</h3>
-  <ol>
-    <li>Den Ordner <code>EventManager</code> aus dem ZIP an einen beschreibbaren Ort kopieren, z. B. auf den Desktop oder einen USB-Stick.</li>
-    <li><code>EventManager.exe</code> doppelklicken. Eine Installation ist nicht nötig.</li>
-    <li>Alle Daten liegen daneben im Ordner <code>EventManager_Data</code>: Datenbank, Sicherungen, Lizenz und Protokolle. Diesen Ordner mitkopieren, wenn Sie den Laptop wechseln.</li>
-  </ol>
-  <div class="note"><b>Windows-Hinweis „Der Computer wurde durch Windows geschützt“:</b> Auf „Weitere Informationen“ → „Trotzdem ausführen“ klicken. Ist die Datei signiert, steht dort „MOSI Media“ als Herausgeber. Neue Versionen müssen bei Windows erst Vertrauen aufbauen, deshalb kann der Hinweis anfangs trotzdem erscheinen.</div>
-  <div class="note"><b>Firewall:</b> Beim ersten Start fragt Windows nach dem Netzwerkzugriff. Bitte für <b>private Netzwerke</b> zulassen. Fehlt die Freigabe, richten Sie sie in der Desktop-App unter „Verbindung → Firewall-Freigabe einrichten“ ein.</div>
+  <p class="tcap"><span class="fn" data-tab>Tab.</span><span>Bereiche des Admin-Bereichs</span></p>
 </section>
 
-<section class="page">
-  <h2><span class="n">3</span>Erster Start</h2>
-  <p class="lead">Beim ersten Start legen Sie den Admin-Code fest. Er schützt den Verwaltungsbereich und wird nur verschlüsselt (als Hash) gespeichert.</p>
-  <figure><img src="img/desktop-setup.jpg" alt="" /><figcaption>Ersteinrichtung: Admin-Code festlegen (mindestens 6 Zeichen, gut merken).</figcaption></figure>
-  <p>Danach auf <b>„Server starten“</b> klicken. Die Desktop-App zeigt dann die Adresse im WLAN und den QR-Code für die Teilnehmer.</p>
-  <figure><img src="img/desktop-running.jpg" alt="" /><figcaption>Server läuft: QR-Code und Adresse für die Teilnehmer, Live-Zahlen, Datenbankstatus und Protokoll.</figcaption></figure>
-  <div class="tip"><b>Tipp:</b> „Server beim Programmstart automatisch starten“ einschalten. Startet der Laptop neu, ist alles nach einem Doppelklick wieder online.</div>
-</section>
+<!-- ====================================================== 5 -->
+<section class="ch" data-title="Teilnehmer und Zugangscodes" data-key="teilnehmer">
+  <p class="intro">Teilnehmer melden sich mit ihrem Namen und einem Zugangscode an. Der Code bestimmt die Gruppe und damit die Rechte der Person.</p>
 
-<section class="page">
-  <h2><span class="n">4</span>Teilnehmer verbinden</h2>
-  <ol>
-    <li>Die Handys verbinden sich mit dem Veranstaltungs-WLAN.</li>
-    <li>Den QR-Code aus der Desktop-App oder aus der Admin-Übersicht scannen, oder die Adresse eintippen (z. B. <code>http://192.168.1.20:3000</code>). Den QR-Code am besten ausdrucken und aushängen.</li>
-    <li>Name und Veranstaltungscode eingeben (z. B. <code>TECHNIK</code>), dann „Beitreten“.</li>
+  <h3>Teilnehmer verbinden</h3>
+  <p class="pre"><b>Voraussetzung:</b> Der Server läuft und das Smartphone ist mit dem Veranstaltungs-WLAN verbunden.</p>
+  <ol class="steps">
+    <li>QR-Code aus der Desktop-App oder der Übersicht scannen. Alternativ die angezeigte Adresse im Browser eingeben.</li>
+    <li>Namen und Zugangscode eingeben, zum Beispiel <code>TECHNIK</code>, und <span class="ui">Beitreten</span> wählen.<span class="res">Die Übersicht der Teilnehmer-App wird angezeigt.</span></li>
   </ol>
-  <p>Die Anmeldung bleibt auf dem Handy gespeichert. Bricht das WLAN kurz ab, verbindet sich die App von selbst neu und lädt verpasste Nachrichten nach.</p>
-  <div class="row">
-    <figure><img src="img/admin-overview.jpg" alt="" /><figcaption>Admin-Übersicht: Live-Zahlen, Chat-Aktivität und QR-Code für Teilnehmer.</figcaption></figure>
-  </div>
+  <p>Die Anmeldung bleibt auf dem Gerät gespeichert. Nach einer kurzen WLAN-Unterbrechung verbindet sich die App selbstständig und lädt verpasste Nachrichten nach.</p>
   <div class="phones">
-    <figure><img src="img/phone-login.jpg" alt="" /><figcaption>Anmeldung</figcaption></figure>
-    <figure><img src="img/phone-home.jpg" alt="" /><figcaption>Übersicht mit „Jetzt läuft“</figcaption></figure>
-    <figure><img src="img/phone-schedule.jpg" alt="" /><figcaption>Zeitplan</figcaption></figure>
+    <figure><img src="img/phone-login.jpg" alt="" /><figcaption><span class="fn" data-fig>Abb.</span><span>Anmeldung</span></figcaption></figure>
+    <figure><img src="img/phone-home.jpg" alt="" /><figcaption><span class="fn" data-fig>Abb.</span><span>Übersicht</span></figcaption></figure>
+    <figure><img src="img/phone-schedule.jpg" alt="" /><figcaption><span class="fn" data-fig>Abb.</span><span>Zeitplan</span></figcaption></figure>
   </div>
-  <h3>Den Admin-Bereich öffnen</h3>
-  <p>In der Desktop-App auf <b>„Admin-Bereich öffnen“</b> klicken. Von einem anderen Gerät im WLAN aus <code>…/admin</code> an die Adresse anhängen und mit dem Admin-Code anmelden. So lässt sich z. B. ein Tablet am Produktionstisch nutzen.</p>
-</section>
+  <div class="note"><div class="lbl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7.5v.01" stroke-linecap="round"/></svg>Hinweis</div><div><p>Drucken Sie den QR-Code aus und hängen Sie ihn an Crew-Eingang, Backstage und Produktionsbüro aus.</p></div></div>
 
-<section class="page">
-  <h2><span class="n">5</span>Zugangscodes &amp; Rechte</h2>
-  <p class="lead">Jeder Code steht für eine Gruppe. Was eine Gruppe darf, stellen Sie pro Code ein. Die Rechte werden bei jeder Aktion auf dem Server geprüft.</p>
-  <figure><img src="img/admin-codes.jpg" alt="" /></figure>
+  <h3>Zugangscodes und Rechte</h3>
+  <p>Unter <span class="ui">Zugangscodes</span> legen Sie je Gruppe einen Code an und stellen die Rechte ein. Die Rechte werden bei jeder Aktion auf dem Server geprüft.</p>
+  <figure><img src="img/admin-codes.jpg" alt="" /><figcaption><span class="fn" data-fig>Abb.</span><span>Zugangscodes</span></figcaption></figure>
   <table>
-    <tr><th>Schalter</th><th>Bedeutung</th></tr>
-    <tr><td>Chat lesen / schreiben</td><td>Allgemeinen Chat sehen bzw. Nachrichten senden. Gäste lesen in der Regel nur.</td></tr>
-    <tr><td>Zeiterfassung</td><td>Darf sich an der Check-in-Station ein- und auschecken (Kapitel 9). Für Gäste standardmäßig aus.</td></tr>
-    <tr><td>Aktiv</td><td>Ausschalten sperrt sofort alle Teilnehmer dieses Codes, z. B. wenn ein Code öffentlich geworden ist.</td></tr>
+    <thead><tr><th style="width:26%">Einstellung</th><th>Wirkung</th></tr></thead>
+    <tbody>
+      <tr><td class="k">Chat lesen</td><td>Die Gruppe sieht den allgemeinen Chat.</td></tr>
+      <tr><td class="k">Chat schreiben</td><td>Die Gruppe kann Nachrichten senden. Gäste erhalten in der Regel nur Leserechte.</td></tr>
+      <tr><td class="k">Zeiterfassung</td><td>Die Gruppe kann sich an der Check-in-Station ein- und auschecken. Für Gäste standardmäßig deaktiviert.</td></tr>
+      <tr><td class="k">Aktiv</td><td>Deaktivieren sperrt sofort alle Teilnehmer dieses Codes, zum Beispiel wenn der Code öffentlich bekannt geworden ist.</td></tr>
+    </tbody>
   </table>
-  <p>Unter <b>Teilnehmer</b> sehen Sie, wer angemeldet und online ist. Einzelne Personen können Sie abmelden oder sperren; eine Sperre gilt auch für das Gerät.</p>
-  <figure><img src="img/admin-participants.jpg" alt="" /></figure>
+  <p class="tcap"><span class="fn" data-tab>Tab.</span><span>Rechte je Zugangscode</span></p>
+
+  <h3>Teilnehmer verwalten</h3>
+  <p>Unter <span class="ui">Teilnehmer</span> sehen Sie alle angemeldeten Personen mit Gruppe und Online-Status. Einzelne Personen können abgemeldet oder gesperrt werden. Eine Sperre gilt auch für das verwendete Gerät.</p>
+  <figure><img src="img/admin-participants.jpg" alt="" /><figcaption><span class="fn" data-fig>Abb.</span><span>Teilnehmerliste</span></figcaption></figure>
+  <h4>Ansprechpartner</h4>
+  <p>Unter <span class="ui">Ansprechpartner</span> hinterlegen Sie Kontakte mit Funktion und Telefonnummer. Teilnehmer können diese in der App direkt anrufen.</p>
 </section>
 
-<section class="page">
-  <h2><span class="n">6</span>Zeitplan &amp; Excel-Import</h2>
-  <p class="lead">Die Veranstaltungstage legen Sie unter Einstellungen fest. Im Zeitplan stehen alle Programmpunkte mit Ort, Verantwortlichen und Kategorie.</p>
-  <figure><img src="img/admin-schedule.jpg" alt="" /></figure>
-  <ul>
-    <li><b>Verzögerung?</b> Mit <b>−5 / +5 / +15</b> verschieben Sie einen Programmpunkt. Alle Handys aktualisieren sich sofort.</li>
-    <li>Programmpunkte lassen sich <b>deaktivieren</b>, statt sie zu löschen: Sie verschwinden für Teilnehmer, bleiben aber erhalten.</li>
-    <li><b>PDF Tag / PDF komplett</b> erzeugt einen druckfertigen Ablaufplan.</li>
-  </ul>
-  <h3>Zeitplan aus Excel importieren</h3>
-  <ol>
-    <li><b>Import (Excel)</b> → <b>Importvorlage (Excel)</b> herunterladen, oder eine eigene Tabelle nehmen.</li>
-    <li>Die Spalten werden automatisch erkannt: <b>Tag, Start, Ende, Titel, Ort, Verantwortlich, Kategorie, Beschreibung</b>. „Tag“ ist die Nummer des Veranstaltungstags (1, 2, …) oder ein Datum.</li>
-    <li>Datei wählen. Die Vorschau zeigt, was übernommen wird, und welche Zeilen fehlerhaft sind (z. B. ungültige Uhrzeit).</li>
-    <li>Wählen: <b>hinzufügen</b> oder <b>ersetzen</b>, dann <b>übernehmen</b>.</li>
+<!-- ====================================================== 6 -->
+<section class="ch" data-title="Zeitplan" data-key="zeitplan">
+  <p class="intro">Der Zeitplan enthält alle Programmpunkte mit Uhrzeit, Ort, Verantwortlichen und Kategorie. Änderungen erscheinen sofort auf allen verbundenen Geräten.</p>
+  <figure><img src="img/admin-schedule.jpg" alt="" /><figcaption><span class="fn" data-fig>Abb.</span><span>Zeitplan im Admin-Bereich</span></figcaption></figure>
+
+  <h3>Programmpunkte bearbeiten</h3>
+  <p>Die Veranstaltungstage legen Sie unter <span class="ui">Einstellungen &gt; Veranstaltung</span> fest. Im Zeitplan wählen Sie den Tag und legen mit <span class="ui">Programmpunkt</span> neue Einträge an. Nicht mehr benötigte Programmpunkte können Sie deaktivieren statt löschen. Sie sind dann für Teilnehmer ausgeblendet, bleiben aber erhalten.</p>
+
+  <h3>Verzögerungen weitergeben</h3>
+  <p>Mit den Schaltflächen <span class="ui">−5</span>, <span class="ui">+5</span> und <span class="ui">+15</span> verschieben Sie einen einzelnen Programmpunkt um die angegebenen Minuten. Die Änderung wird sofort an alle Teilnehmer übertragen und im Protokoll für den Event-Bericht festgehalten.</p>
+
+  <h3>Import aus Excel</h3>
+  <ol class="steps">
+    <li><span class="ui">Import (Excel)</span> wählen. Bei Bedarf über <span class="ui">Importvorlage (Excel)</span> eine leere Vorlage herunterladen.</li>
+    <li>Datei im Format <code>.xlsx</code> oder <code>.csv</code> auswählen.<span class="res">Die Vorschau zeigt alle erkannten Programmpunkte und markiert fehlerhafte Zeilen.</span></li>
+    <li><span class="ui">Hinzufügen</span> oder <span class="ui">Ersetzen</span> wählen und mit <span class="ui">Übernehmen</span> bestätigen.</li>
   </ol>
-  <figure><img src="img/admin-import.jpg" alt="" /></figure>
-  <p class="small">Unterstützt: .xlsx und .csv (Trennzeichen ; oder ,). Das alte Format .xls bitte in Excel als .xlsx speichern.</p>
+  <table>
+    <thead><tr><th style="width:26%">Spalte</th><th>Inhalt</th></tr></thead>
+    <tbody>
+      <tr><td class="k">Tag</td><td>Nummer des Veranstaltungstags (1, 2, …) oder Datum</td></tr>
+      <tr><td class="k">Start, Ende</td><td>Uhrzeit im Format hh:mm. Start ist Pflicht.</td></tr>
+      <tr><td class="k">Titel</td><td>Bezeichnung des Programmpunkts. Pflicht.</td></tr>
+      <tr><td class="k">Ort, Verantwortlich, Kategorie, Beschreibung</td><td>Optional</td></tr>
+    </tbody>
+  </table>
+  <p class="tcap"><span class="fn" data-tab>Tab.</span><span>Spalten der Importdatei</span></p>
+  <figure class="half"><img src="img/admin-import.jpg" alt="" /><figcaption><span class="fn" data-fig>Abb.</span><span>Importvorschau</span></figcaption></figure>
+  <div class="note"><div class="lbl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7.5v.01" stroke-linecap="round"/></svg>Hinweis</div><div><p>Die erste Zeile muss die Spaltennamen enthalten. CSV-Dateien dürfen Semikolon oder Komma als Trennzeichen verwenden. Dateien im alten Format <code>.xls</code> vorher in Excel als <code>.xlsx</code> speichern.</p></div></div>
+
+  <h3>Ablaufplan drucken</h3>
+  <p><span class="ui">PDF Tag</span> erzeugt den Ablaufplan des gewählten Tages, <span class="ui">PDF komplett</span> den Plan aller Tage.</p>
 </section>
 
-<section class="page">
-  <h2><span class="n">7</span>Ankündigungen &amp; Chat</h2>
-  <h3>Ankündigungen</h3>
-  <p>Ankündigungen erscheinen oben in der App und als Hinweis auf allen Handys. Sie können zuerst als <b>Entwurf</b> gespeichert und später veröffentlicht werden. Mit der Priorität „Dringend“ stehen sie ganz oben.</p>
-  <figure><img src="img/admin-announcements.jpg" alt="" /></figure>
-  <h3>Chat &amp; Moderation</h3>
-  <p>Unter <b>Nachrichten</b> sehen Sie den gesamten Chat. Sie können als „Veranstaltungsleitung“ schreiben, Nachrichten löschen oder wiederherstellen und alle Nachrichten einer Person entfernen. Der Chatverlauf lässt sich als CSV exportieren.</p>
-  <figure><img src="img/admin-messages.jpg" alt="" /></figure>
-  <div class="phones" style="max-width: 60mm"><figure><img src="img/phone-chat.jpg" alt="" /><figcaption>Chat auf dem Handy</figcaption></figure></div>
+<!-- ====================================================== 7 -->
+<section class="ch" data-title="Ankündigungen und Chat" data-key="kommunikation">
+  <p class="intro">Ankündigungen richten sich an alle Teilnehmer und erscheinen oben in der App. Der Chat dient dem Austausch innerhalb der Crew.</p>
+
+  <h3>Ankündigung veröffentlichen</h3>
+  <ol class="steps">
+    <li><span class="ui">Ankündigungen &gt; Neue Ankündigung</span> wählen.</li>
+    <li>Titel, Kategorie, Priorität und Text eingeben.</li>
+    <li><span class="ui">Speichern &amp; veröffentlichen</span> wählen. Ohne die Option <span class="ui">Veröffentlicht</span> wird die Ankündigung als Entwurf gespeichert.<span class="res">Die Ankündigung erscheint sofort auf allen verbundenen Geräten.</span></li>
+  </ol>
+  <table>
+    <thead><tr><th style="width:26%">Priorität</th><th>Darstellung in der App</th></tr></thead>
+    <tbody>
+      <tr><td class="k">Normal</td><td>In zeitlicher Reihenfolge</td></tr>
+      <tr><td class="k">Wichtig</td><td>Hervorgehoben</td></tr>
+      <tr><td class="k">Dringend</td><td>Ganz oben und farblich hervorgehoben</td></tr>
+    </tbody>
+  </table>
+  <p class="tcap"><span class="fn" data-tab>Tab.</span><span>Prioritäten</span></p>
+  <figure><img src="img/admin-announcements.jpg" alt="" /><figcaption><span class="fn" data-fig>Abb.</span><span>Ankündigungen</span></figcaption></figure>
+
+  <h3>Chat moderieren</h3>
+  <p>Unter <span class="ui">Nachrichten</span> sehen Sie den vollständigen Chat. Sie können als Veranstaltungsleitung schreiben, einzelne Nachrichten löschen und wiederherstellen sowie alle Nachrichten einer Person entfernen. Über die Suche finden Sie Nachrichten nach Text oder Absender. Der Chatverlauf kann als CSV-Datei exportiert werden.</p>
+  <div class="side">
+    <figure><img src="img/admin-messages.jpg" alt="" /><figcaption><span class="fn" data-fig>Abb.</span><span>Nachrichten im Admin-Bereich</span></figcaption></figure>
+    <figure><img src="img/phone-chat.jpg" alt="" style="border-radius:3mm" /><figcaption><span class="fn" data-fig>Abb.</span><span>Chat in der App</span></figcaption></figure>
+  </div>
 </section>
 
-<section class="page">
-  <h2><span class="n">8</span>Auf- &amp; Abbau</h2>
-  <p class="lead">Aufgaben für Aufbau und Abbau mit Datum, Uhrzeit, Ort und benötigter Personenzahl. Sie weisen angemeldete Teilnehmer oder freie Namen zu.</p>
-  <figure><img src="img/admin-crew.jpg" alt="" /></figure>
-  <ul>
-    <li>Zugewiesene Personen bekommen sofort eine Meldung und sehen die Aufgabe unter „Meine Aufgaben“.</li>
-    <li>Die Ansicht zeigt, ob eine Aufgabe voll besetzt ist (z. B. 3/4).</li>
-    <li>Aufbauplan und Abbauplan gibt es als PDF zum Aushängen.</li>
-  </ul>
-  <div class="phones" style="max-width: 60mm"><figure><img src="img/phone-crew.jpg" alt="" /><figcaption>Aufgaben auf dem Handy</figcaption></figure></div>
+<!-- ====================================================== 8 -->
+<section class="ch" data-title="Auf- und Abbau" data-key="aufbau">
+  <p class="intro">Aufgaben für Aufbau und Abbau werden mit Datum, Uhrzeit, Ort und benötigter Personenzahl geplant und einzelnen Personen zugewiesen.</p>
+  <figure><img src="img/admin-crew.jpg" alt="" /><figcaption><span class="fn" data-fig>Abb.</span><span>Auf- und Abbau im Admin-Bereich</span></figcaption></figure>
+  <div class="side">
+    <div>
+      <h3>Aufgaben zuweisen</h3>
+      <p>Zuweisen können Sie angemeldete Teilnehmer oder freie Namen, etwa für externe Dienstleister. Zugewiesene Teilnehmer erhalten sofort eine Meldung und sehen die Aufgabe in der App unter <span class="ui">Meine Aufgaben</span>.</p>
+      <p>Die Liste zeigt für jede Aufgabe den Besetzungsstand, zum Beispiel 3/4.</p>
+      <h3>Pläne drucken</h3>
+      <p>Aufbauplan und Abbauplan können als PDF erzeugt und ausgehängt werden.</p>
+    </div>
+    <figure><img src="img/phone-crew.jpg" alt="" style="border-radius:3mm" /><figcaption><span class="fn" data-fig>Abb.</span><span>Aufgaben in der App</span></figcaption></figure>
+  </div>
 </section>
 
-<section class="page">
-  <h2><span class="n">9</span>Schichten &amp; Check-in</h2>
-  <p class="lead">Die Crew checkt per QR-Code am Event-Laptop ein und aus. Sie sehen live, wer da ist, und exportieren die Stunden für die Abrechnung.</p>
+<!-- ====================================================== 9 -->
+<section class="ch" data-title="Schichten und Zeiterfassung" data-key="schichten">
+  <p class="intro">Die Crew checkt per QR-Code an einer Check-in-Station ein und aus. Die erfassten Arbeitszeiten können für die Abrechnung exportiert werden.</p>
+
   <h3>Check-in-Station einrichten</h3>
-  <ol>
-    <li>Admin-Bereich → <b>Schichten</b> → <b>Check-in-Station öffnen</b>.</li>
-    <li>Am besten auf einem zweiten Bildschirm oder Tablet am Crew-Eingang anzeigen und <b>Vollbild</b> wählen.</li>
-    <li>Die Crew scannt den Code mit der Handykamera: <b>einmal zum Schichtbeginn, einmal zum Ende</b>. Auschecken geht auch direkt in der App.</li>
+  <ol class="steps">
+    <li><span class="ui">Schichten &gt; Check-in-Station öffnen</span> wählen.</li>
+    <li>Die Station auf einem zweiten Bildschirm oder einem Tablet am Crew-Eingang anzeigen und <span class="ui">Vollbild</span> wählen.<span class="res">Die Station zeigt einen großen QR-Code und rechts die Liste der eingecheckten Personen.</span></li>
   </ol>
-  <figure><img src="img/admin-station.jpg" alt="" /><figcaption>Check-in-Station: großer QR-Code, rechts die Liste der Eingecheckten (neue Check-ins leuchten kurz grün).</figcaption></figure>
+  <figure><img src="img/admin-station.jpg" alt="" /><figcaption><span class="fn" data-fig>Abb.</span><span>Check-in-Station</span></figcaption></figure>
+
+  <h3>Ein- und auschecken</h3>
+  <p>Teilnehmer scannen den QR-Code der Station mit der Kamera ihres Smartphones, einmal zu Schichtbeginn und einmal zum Schichtende. Auschecken ist auch direkt in der App möglich. Wer noch nicht angemeldet ist, meldet sich nach dem Scannen an und wird anschließend automatisch eingecheckt.</p>
   <div class="phones">
-    <figure><img src="img/phone-checkin.jpg" alt="" /><figcaption>Nach dem Scannen</figcaption></figure>
-    <figure style="flex: 2"><img src="img/phone-shiftcard.jpg" alt="" /><figcaption>Laufende Schicht auf der Startseite</figcaption></figure>
+    <figure><img src="img/phone-checkin.jpg" alt="" /><figcaption><span class="fn" data-fig>Abb.</span><span>Bestätigung nach dem Scannen</span></figcaption></figure>
+    <figure style="grid-column: span 2; align-self: start"><img src="img/phone-shiftcard.jpg" alt="" style="border-radius:3mm" /><figcaption><span class="fn" data-fig>Abb.</span><span>Laufende Schicht auf der Startseite der App</span></figcaption></figure>
   </div>
-  <div class="note"><b>Schutz vor Missbrauch:</b> Der QR-Code enthält einen geheimen Schlüssel. Wurde er abfotografiert oder weitergegeben, erzeugen Sie an der Station einen <b>neuen Code</b>. Der alte funktioniert danach nicht mehr. Wer nicht angemeldet ist, meldet sich nach dem Scannen zuerst an und wird danach automatisch eingecheckt.</div>
+  <div class="note warn"><div class="lbl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3 2 21h20L12 3Z"/><path d="M12 10v5M12 18v.01" stroke-linecap="round"/></svg>Wichtig</div><div><p>Der QR-Code der Station enthält einen geheimen Schlüssel. Wurde er fotografiert oder weitergegeben, wählen Sie an der Station <span class="ui">Neuen Code erzeugen</span>. Der bisherige Code ist danach ungültig.</p></div></div>
+
+  <h3>Schichten verwalten</h3>
+  <figure><img src="img/admin-shifts.jpg" alt="" /><figcaption><span class="fn" data-fig>Abb.</span><span>Schichtübersicht</span></figcaption></figure>
+  <table>
+    <thead><tr><th style="width:26%">Funktion</th><th>Beschreibung</th></tr></thead>
+    <tbody>
+      <tr><td class="k">Manuell erfassen</td><td>Schicht für Personen ohne Smartphone eintragen, mit freiem Namen und Firma</td></tr>
+      <tr><td class="k">Korrigieren</td><td>Ein- und Auscheckzeit nachträglich ändern und eine Notiz hinzufügen. Korrigierte Einträge sind im Export gekennzeichnet.</td></tr>
+      <tr><td class="k">Alle auschecken</td><td>Beendet alle offenen Schichten, zum Beispiel zum Tagesende</td></tr>
+      <tr><td class="k">Export Excel</td><td>Zwei Tabellenblätter: Summen je Person und alle Schichten. Stunden als Dezimalzahl.</td></tr>
+      <tr><td class="k">Export PDF</td><td>Summen je Person und Tagesübersicht</td></tr>
+      <tr><td class="k">Export CSV</td><td>Alle Schichten zur Weiterverarbeitung</td></tr>
+    </tbody>
+  </table>
+  <p class="tcap"><span class="fn" data-tab>Tab.</span><span>Funktionen der Schichtverwaltung</span></p>
+  <p class="small">Eine Schicht dauert höchstens 24 Stunden. Offene Schichten werden im Export bis zum Zeitpunkt des Exports berechnet.</p>
 </section>
 
-<section class="page">
-  <h2>Schichten verwalten &amp; exportieren</h2>
-  <figure><img src="img/admin-shifts.jpg" alt="" /></figure>
+<!-- ====================================================== 10 -->
+<section class="ch" data-title="Berichte und Vorfälle" data-key="berichte">
+  <p class="intro">Unter <span class="ui">Berichte</span> dokumentieren Sie Vorfälle während der Veranstaltung und erstellen danach den Event-Bericht als PDF, etwa für Auftraggeber, Versicherung oder die Nachbesprechung.</p>
+  <figure><img src="img/admin-reports.jpg" alt="" /><figcaption><span class="fn" data-fig>Abb.</span><span>Berichte und Vorfälle</span></figcaption></figure>
+
+  <h3>Vorfälle erfassen</h3>
+  <p>Erfassen Sie Erste-Hilfe-Einsätze, technische Störungen oder Sicherheitsereignisse mit Uhrzeit, Ort, Einstufung und den ergriffenen Maßnahmen. Zur Einstufung stehen <span class="ui">Hinweis</span>, <span class="ui">Wichtig</span> und <span class="ui">Kritisch</span> zur Verfügung.</p>
+
+  <h3>Inhalt des Event-Berichts</h3>
+  <table>
+    <thead><tr><th style="width:26%">Abschnitt</th><th>Inhalt</th></tr></thead>
+    <tbody>
+      <tr><td class="k">Kennzahlen</td><td>Teilnehmer, Nachrichten, Ankündigungen, Vorfälle, Programmpunkte, Arbeitsstunden</td></tr>
+      <tr><td class="k">Gruppen</td><td>Teilnehmer und Nachrichten je Gruppe</td></tr>
+      <tr><td class="k">Chronik</td><td>Vorfälle und veröffentlichte Ankündigungen in zeitlicher Reihenfolge</td></tr>
+      <tr><td class="k">Ablaufänderungen</td><td>Verschobene und gestrichene Programmpunkte, automatisch aus dem Protokoll</td></tr>
+      <tr><td class="k">Personal</td><td>Arbeitszeiten je Person und Besetzung von Auf- und Abbau</td></tr>
+      <tr><td class="k">Programm</td><td>Vollständiger Zeitplan</td></tr>
+    </tbody>
+  </table>
+  <p class="tcap"><span class="fn" data-tab>Tab.</span><span>Abschnitte des Event-Berichts</span></p>
+</section>
+
+<!-- ====================================================== 11 -->
+<section class="ch" data-title="Einstellungen" data-key="einstellungen">
+  <p class="intro">Unter <span class="ui">Einstellungen</span> legen Sie die Daten der Veranstaltung fest, passen das Erscheinungsbild an und verwalten Vorlagen.</p>
+
+  <h3>Veranstaltung</h3>
+  <p>Name, Untertitel, Zeitzone und die Veranstaltungstage. Die Tage bilden die Grundlage für Zeitplan sowie Auf- und Abbau.</p>
+
+  <h3>Branding</h3>
+  <p>Logo, Akzentfarbe und Firmenname des Veranstalters erscheinen in der Teilnehmer-App, im Admin-Bereich und in allen PDF-Dokumenten.</p>
+  <figure><img src="img/set-branding.jpg" alt="" /><figcaption><span class="fn" data-fig>Abb.</span><span>Branding</span></figcaption></figure>
   <ul>
-    <li><b>Manuell erfassen</b>: z. B. für externe Dienstleister ohne Handy (freier Name und Firma).</li>
-    <li><b>Korrigieren</b>: Ein- und Auscheckzeit nachträglich ändern, Notiz hinzufügen. Korrigierte Einträge sind im Export gekennzeichnet.</li>
-    <li><b>Alle auschecken</b>: beendet am Tagesende alle offenen Schichten.</li>
-    <li><b>Export</b>:
-      <ul>
-        <li><b>Excel</b> mit zwei Blättern: Summen je Person und alle Schichten, Stunden als Dezimalzahl, direkt rechenbar.</li>
-        <li><b>PDF</b> mit Summen und Tagesübersicht.</li>
-        <li><b>CSV</b>.</li>
-      </ul>
-    </li>
+    <li>Logo im Format PNG oder JPG, höchstens 400 KB. Die App verwendet einen dunklen Hintergrund, daher eignet sich ein helles Logo mit transparentem Hintergrund.</li>
+    <li>Akzentfarbe aus den Vorschlägen oder frei wählen.</li>
+    <li>Der Firmenname erscheint auf der Anmeldeseite und in den PDF-Dokumenten.</li>
   </ul>
-  <p class="small">Schichten dauern höchstens 24 Stunden. Offene Schichten werden im Export bis zum Exportzeitpunkt gerechnet.</p>
-</section>
 
-<section class="page">
-  <h2><span class="n">10</span>Berichte &amp; Vorfälle</h2>
-  <p class="lead">Unter <b>Berichte</b> erfassen Sie Vorfälle und erstellen nach der Veranstaltung den Event-Bericht als PDF – für Auftraggeber, Versicherung oder die Nachbesprechung.</p>
-  <figure><img src="img/admin-reports.jpg" alt="" /></figure>
-  <h3>Vorfälle</h3>
-  <p>Erste-Hilfe-Einsätze, Technikausfälle, Sicherheitsthemen: mit Uhrzeit, Ort, Einstufung (Hinweis / Wichtig / Kritisch) und den ergriffenen Maßnahmen.</p>
-  <h3>Der Event-Bericht enthält</h3>
-  <ul>
-    <li>Kennzahlen: Teilnehmer, Nachrichten, Ankündigungen, Vorfälle, Programmpunkte, Arbeitsstunden.</li>
-    <li>Teilnehmer und Nachrichten je Gruppe.</li>
-    <li>Alle Vorfälle und veröffentlichten Ankündigungen in zeitlicher Reihenfolge.</li>
-    <li>Änderungen im Ablauf: Verschiebungen und gestrichene Programmpunkte, automatisch aus dem Protokoll.</li>
-    <li>Arbeitszeiten je Person, Auf-/Abbau-Besetzung und das Programm.</li>
-  </ul>
-</section>
+  <h3>Vorlagen</h3>
+  <p>Eine fertig eingerichtete Veranstaltung kann als Vorlage gespeichert und später mit neuem Datum angewendet werden. Vorlagen lassen sich als Datei exportieren und auf einem anderen Rechner importieren.</p>
+  <figure><img src="img/set-templates.jpg" alt="" /><figcaption><span class="fn" data-fig>Abb.</span><span>Vorlagen</span></figcaption></figure>
+  <table>
+    <thead><tr><th style="width:26%">&nbsp;</th><th>Umfang</th></tr></thead>
+    <tbody>
+      <tr><td class="k">Wird gespeichert</td><td>Veranstaltungstage, Programm, Ansprechpartner, Auf- und Abbau mit relativem Datum, Ankündigungen als Entwürfe, Zugangscodes, Branding</td></tr>
+      <tr><td class="k">Wird beim Anwenden geleert</td><td>Chat, Schichten und Vorfälle. Alle Teilnehmer werden abgemeldet.</td></tr>
+    </tbody>
+  </table>
+  <p class="tcap"><span class="fn" data-tab>Tab.</span><span>Inhalt einer Vorlage</span></p>
+  <div class="note warn"><div class="lbl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3 2 21h20L12 3Z"/><path d="M12 10v5M12 18v.01" stroke-linecap="round"/></svg>Wichtig</div><div><p>Das Anwenden einer Vorlage ersetzt die aktuelle Veranstaltung. Vorher wird automatisch eine Sicherung angelegt, über die der vorherige Stand wiederhergestellt werden kann.</p></div></div>
 
-<section class="page">
-  <h2><span class="n">11</span>Branding</h2>
-  <p class="lead">Logo, Akzentfarbe und Firmenname des Veranstalters erscheinen in der Teilnehmer-App, im Admin-Bereich und in allen PDFs.</p>
-  <div class="row">
-    <figure><img src="img/set-branding.jpg" alt="" /></figure>
-    <div>
-      <ul>
-        <li>Logo als <b>PNG oder JPG</b>, höchstens 400 KB. Am besten ein helles Logo auf transparentem Hintergrund, denn die App ist dunkel.</li>
-        <li>Akzentfarbe aus den Vorschlägen wählen oder frei einstellen.</li>
-        <li>Der Firmenname steht auf der Anmeldeseite und in PDFs.</li>
-      </ul>
-      <p>Das Branding wird in Vorlagen mitgespeichert. So hat jeder Kunde sein eigenes Erscheinungsbild.</p>
-    </div>
+  <h3>Demo-Modus</h3>
+  <p>Der Demo-Modus lädt eine vollständige Beispielveranstaltung für Vorführungen. Der aktuelle Stand wird vorher gesichert und beim Beenden wiederhergestellt.</p>
+  <div class="side" style="grid-template-columns: 1fr 70mm">
+    <ol class="steps">
+      <li><span class="ui">Einstellungen &gt; Demo-Modus &gt; Demo starten</span> wählen.<span class="res">Die Beispielveranstaltung wird mit Programm, Crew, Chat, Schichten und Vorfällen geladen. Oben im Admin-Bereich erscheint der Hinweis <span class="ui">Demo-Modus aktiv</span>.</span></li>
+      <li>Optional die <span class="ui">Live-Simulation</span> einschalten. Die Demo-Crew schreibt dann etwa alle 20 Sekunden Nachrichten und checkt ein und aus.</li>
+      <li>Nach der Vorführung <span class="ui">Demo beenden</span> wählen.<span class="res">Der vorherige Stand wird wiederhergestellt.</span></li>
+    </ol>
+    <figure><img src="img/set-demo.jpg" alt="" /><figcaption><span class="fn" data-fig>Abb.</span><span>Demo-Modus</span></figcaption></figure>
   </div>
-
-  <section class="flow">
-    <h2><span class="n">12</span>Vorlagen</h2>
-    <p class="lead">Wiederkehrende Events in Minuten aufsetzen: Speichern Sie eine fertige Veranstaltung als Vorlage und wenden Sie sie mit einem neuen Datum an.</p>
-    <div class="row">
-      <figure><img src="img/set-templates.jpg" alt="" /></figure>
-      <div>
-        <p><b>Gespeichert werden:</b> Tage, Programm, Ansprechpartner, Auf-/Abbau (mit relativem Datum), Ankündigungen als Entwürfe, Codes und Branding.</p>
-        <p><b>Beim Anwenden</b> werden Chat, Schichten und Vorfälle geleert und alle Teilnehmer abgemeldet. <b>Vorher wird automatisch eine Sicherung angelegt.</b></p>
-        <p>Vorlagen lassen sich als Datei herunterladen und auf einem anderen Laptop wieder importieren.</p>
-      </div>
-    </div>
-  </section>
 </section>
 
-<section class="page">
-  <h2><span class="n">13</span>Demo-Modus</h2>
-  <p class="lead">Für Vorführungen beim Kunden: eine komplette Beispielveranstaltung auf Knopfdruck. Danach ist alles wieder wie vorher.</p>
-  <div class="row">
-    <figure><img src="img/set-demo.jpg" alt="" /></figure>
+<!-- ====================================================== 12 -->
+<section class="ch" data-title="Lizenz">
+  <p class="intro">Ohne Lizenz läuft der Event Manager als Testversion. Alle Funktionen stehen zur Verfügung, es können jedoch höchstens 10 Teilnehmer gleichzeitig angemeldet sein, und PDF-Dokumente sind als Testversion gekennzeichnet.</p>
+  <div class="side" style="grid-template-columns: 1fr 72mm">
     <div>
-      <ol>
-        <li>Einstellungen → Demo-Modus → <b>Demo starten</b>. Der aktuelle Stand wird zuerst gesichert.</li>
-        <li>Die Beispielveranstaltung „Open Air 2026“ wird mit Programm rund um die aktuelle Uhrzeit, Crew, Chat, Schichten und Vorfällen geladen.</li>
-        <li>Mit einem Handy anmelden (z. B. Code <code>TECHNIK</code>), um die Teilnehmer-Sicht zu zeigen.</li>
-        <li><b>Live-Simulation</b>: Die Demo-Crew schreibt etwa alle 20 Sekunden Nachrichten und checkt ein und aus, damit das Dashboard „lebt“.</li>
-        <li><b>Demo beenden</b> stellt den vorherigen Stand wieder her.</li>
+      <h3>Lizenz aktivieren</h3>
+      <p class="pre"><b>Voraussetzung:</b> Lizenzschlüssel (beginnt mit <code>EM1.</code>) oder Lizenzdatei (<code>.emlicense</code>) von MOSI Media.</p>
+      <ol class="steps">
+        <li><span class="ui">Einstellungen &gt; Lizenz</span> öffnen.</li>
+        <li>Schlüssel einfügen und <span class="ui">Aktivieren</span> wählen, oder <span class="ui">Lizenzdatei laden</span> wählen.<span class="res">Lizenznehmer, Edition und Laufzeit werden angezeigt. Die Desktop-App zeigt <span class="ui">Lizenziert für …</span>.</span></li>
       </ol>
-      <p class="small">Während der Demo zeigt der Admin-Bereich oben ein violettes Band „Demo-Modus aktiv“.</p>
     </div>
+    <figure><img src="img/set-license.jpg" alt="" /><figcaption><span class="fn" data-fig>Abb.</span><span>Lizenz</span></figcaption></figure>
   </div>
-
-  <section class="flow">
-    <h2><span class="n">14</span>Lizenz</h2>
-    <div class="row">
-      <figure><img src="img/set-license.jpg" alt="" /></figure>
-      <div>
-        <p>Ohne Lizenz läuft der Event Manager als <b>Testversion</b>: Alle Funktionen sind verfügbar, aber höchstens <b>10 Teilnehmer</b> gleichzeitig, und PDFs sind als Testversion gekennzeichnet.</p>
-        <p>Die Lizenz erhalten Sie von MOSI Media als Schlüssel (<code>EM1.…</code>) oder als Datei (<code>.emlicense</code>). Eintragen unter Einstellungen → Lizenz → <b>Aktivieren</b> bzw. <b>Lizenzdatei laden</b>.</p>
-        <p>Die Prüfung erfolgt offline. Der Schlüssel liegt in <code>EventManager_Data/config/license.key</code> und bleibt beim Wiederherstellen von Sicherungen erhalten.</p>
-      </div>
-    </div>
-  </section>
+  <p>Die Lizenz wird ohne Internetverbindung geprüft und in <code>EventManager_Data\config\license.key</code> gespeichert. Sie bleibt beim Wiederherstellen einer Sicherung erhalten.</p>
 </section>
 
-<section class="page">
-  <h2><span class="n">15</span>Sicherungen &amp; Daten</h2>
-  <div class="row">
-    <figure><img src="img/set-backup.jpg" alt="" /></figure>
+<!-- ====================================================== 13 -->
+<section class="ch" data-title="Datensicherung">
+  <p class="intro">Jede Änderung wird sofort gespeichert. Zusätzlich legt der Event Manager regelmäßig Sicherungen an, aus denen ein früherer Stand wiederhergestellt werden kann.</p>
+  <figure><img src="img/set-backup.jpg" alt="" /><figcaption><span class="fn" data-fig>Abb.</span><span>Datenbank und Sicherungen</span></figcaption></figure>
+
+  <h3>Automatische Sicherungen</h3>
+  <table>
+    <thead><tr><th style="width:26%">Anlass</th><th>Zeitpunkt</th></tr></thead>
+    <tbody>
+      <tr><td class="k">Regelmäßig</td><td>Alle 15 Minuten, einstellbar</td></tr>
+      <tr><td class="k">Programm</td><td>Beim Start und beim Beenden</td></tr>
+      <tr><td class="k">Vor Eingriffen</td><td>Vor jeder Wiederherstellung, vor dem Demo-Modus und vor dem Anwenden einer Vorlage</td></tr>
+    </tbody>
+  </table>
+  <p class="tcap"><span class="fn" data-tab>Tab.</span><span>Automatische Sicherungen</span></p>
+
+  <h3>Stand wiederherstellen</h3>
+  <ol class="steps">
+    <li><span class="ui">Einstellungen &gt; Datenbank &amp; Sicherungen</span> öffnen.</li>
+    <li>Gewünschte Sicherung auswählen und <span class="ui">Wiederherstellen</span> wählen.<span class="res">Der gewählte Stand wird geladen. Der Stand unmittelbar davor wird ebenfalls gesichert.</span></li>
+  </ol>
+
+  <h3>Export</h3>
+  <p>Exportiert werden können die vollständige Datenbank (<code>.sqlite</code>), der Chat (<code>.csv</code>) und alle Daten (<code>.json</code>).</p>
+  <div class="note"><div class="lbl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7.5v.01" stroke-linecap="round"/></svg>Hinweis</div><div><p>Exportieren Sie nach jeder Veranstaltung Event-Bericht und Arbeitszeiten und archivieren Sie den Ordner <code>EventManager_Data</code>.</p></div></div>
+</section>
+
+<!-- ====================================================== 14 -->
+<section class="ch" data-title="Teilnehmer-App">
+  <p class="intro">Die Teilnehmer-App läuft im Browser des Smartphones. Sie muss nicht installiert werden, kann aber wie eine App auf dem Home-Bildschirm abgelegt werden.</p>
+  <h3>Bereiche der App</h3>
+  <table>
+    <thead><tr><th style="width:26%">Bereich</th><th>Inhalt</th></tr></thead>
+    <tbody>
+      <tr><td class="k">Übersicht</td><td>Laufender und nächster Programmpunkt, Ankündigungen, eigene Aufgaben, laufende Schicht</td></tr>
+      <tr><td class="k">Zeitplan</td><td>Programm aller Veranstaltungstage</td></tr>
+      <tr><td class="k">Chat</td><td>Allgemeiner Chat, sofern die Gruppe berechtigt ist</td></tr>
+      <tr><td class="k">Ansprechpartner</td><td>Kontakte mit Anruf per Fingertipp</td></tr>
+      <tr><td class="k">Auf- &amp; Abbau</td><td>Aufgaben der Veranstaltung und eigene Zuweisungen</td></tr>
+    </tbody>
+  </table>
+  <p class="tcap"><span class="fn" data-tab>Tab.</span><span>Bereiche der Teilnehmer-App</span></p>
+
+  <h3>Zum Home-Bildschirm hinzufügen</h3>
+  <p>Im Browser über <span class="ui">Teilen &gt; Zum Home-Bildschirm</span> (iPhone) bzw. das Browsermenü (Android) ablegen. Die App startet danach wie eine installierte App. Auf dem iPhone ist dies Voraussetzung für Benachrichtigungen.</p>
+
+  <h3>Benachrichtigungen</h3>
+  <div class="side">
     <div>
-      <ul>
-        <li>Jede Änderung wird sofort und absturzsicher gespeichert.</li>
-        <li><b>Automatische Sicherungen</b> entstehen alle 15 Minuten (einstellbar), beim Start und beim Beenden. Zusätzlich vor jeder Wiederherstellung, vor dem Demo-Modus und vor dem Anwenden einer Vorlage.</li>
-        <li><b>Wiederherstellen</b> mit einem Klick. Der Stand davor wird ebenfalls gesichert.</li>
-        <li><b>Export</b>: komplette Datenbank (.sqlite), Chat (.csv), alle Daten (.json).</li>
-      </ul>
+      <p>Über das Profilsymbol und <span class="ui">Benachrichtigungen</span> führt die App Schritt für Schritt durch die Einrichtung. Da keine Internetverbindung besteht, ist dafür einmalig ein Sicherheitszertifikat des Veranstaltungsrechners auf dem Smartphone erforderlich.</p>
+      <div class="note"><div class="lbl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7.5v.01" stroke-linecap="round"/></svg>Hinweis</div><div><p>Meldungen werden zugestellt, solange die App geöffnet oder im Hintergrund aktiv ist. Wird der Browser beendet, gehen bis zum nächsten Öffnen keine Meldungen ein. Nach der Veranstaltung kann das Zertifikat wieder entfernt werden.</p></div></div>
     </div>
+    <figure><img src="img/phone-notify.jpg" alt="" style="border-radius:3mm" /><figcaption><span class="fn" data-fig>Abb.</span><span>Einrichtung der Benachrichtigungen</span></figcaption></figure>
   </div>
-  <div class="tip"><b>Nach dem Event:</b> Event-Bericht und Arbeitszeiten exportieren und den Ordner <code>EventManager_Data</code> archivieren. Für das nächste Event eine Vorlage anwenden – oder mit einem frischen Ordner starten.</div>
-
-  <section class="flow">
-    <h2><span class="n">16</span>Die App auf dem Handy</h2>
-    <ul>
-      <li><b>Übersicht</b>: Was läuft jetzt, was kommt als Nächstes, Ankündigungen, eigene Aufgaben und die Schicht.</li>
-      <li><b>Zeitplan</b>, <b>Chat</b>, <b>Ansprechpartner</b> mit Anruf-Knopf, <b>Auf- &amp; Abbau</b>.</li>
-      <li><b>Zum Home-Bildschirm hinzufügen</b>: Die App startet dann wie eine normale App. Auf dem iPhone ist das Voraussetzung für Benachrichtigungen.</li>
-    </ul>
-    <h3>Benachrichtigungen</h3>
-    <p>Über das Profil-Symbol → <b>Benachrichtigungen</b> führt die App Schritt für Schritt durch die Einrichtung. Weil es kein Internet gibt, ist dafür einmalig ein Sicherheitszertifikat des Event-Laptops auf dem Handy nötig.</p>
-    <div class="note">Meldungen kommen direkt vom Event-Laptop, solange die App geöffnet oder im Hintergrund aktiv ist. Wird der Browser beendet oder aus der App-Liste gewischt, kommen keine Meldungen, bis die App wieder geöffnet wird. Nach der Veranstaltung kann das Zertifikat wieder gelöscht werden.</div>
-  </section>
 </section>
 
-<section class="page">
-  <h2><span class="n">17</span>Sicherheit &amp; Datenschutz</h2>
+<!-- ====================================================== 15 -->
+<section class="ch" data-title="Sicherheit und Datenschutz">
+  <p class="intro">Der Event Manager verarbeitet alle Daten ausschließlich auf dem Veranstaltungsrechner.</p>
+  <h3>Technische Schutzmaßnahmen</h3>
   <ul>
-    <li><b>Alles bleibt lokal</b>: keine Cloud, keine Datenübertragung ins Internet, keine externen Schriftarten oder Skripte.</li>
-    <li>Der Admin-Code und alle Anmelde-Token werden nur als <b>Hash</b> gespeichert.</li>
-    <li>Rechte werden bei jeder Aktion <b>auf dem Server</b> geprüft, nicht nur in der App.</li>
-    <li>Schutz vor Missbrauch:
-      <ul>
-        <li>Begrenzung der Anmeldeversuche und der Nachrichtenrate.</li>
-        <li>Gesperrte Geräte bleiben gesperrt.</li>
-        <li>Eingaben werden geprüft und bereinigt.</li>
-      </ul>
-    </li>
-    <li>Gespeichert werden nur die Daten, die für die Veranstaltung nötig sind: Anzeigename, Gruppe, Nachrichten, Schichtzeiten. Über Exporte und das Löschen des Datenordners behalten Sie die volle Kontrolle.</li>
+    <li>Keine Cloud und keine Datenübertragung ins Internet. Das Programm lädt keine externen Schriftarten oder Skripte.</li>
+    <li>Admin-Code und Anmeldetoken werden ausschließlich als Hash gespeichert.</li>
+    <li>Berechtigungen werden bei jeder Aktion auf dem Server geprüft.</li>
+    <li>Anmeldeversuche und Nachrichtenfrequenz sind begrenzt. Gesperrte Geräte bleiben gesperrt.</li>
+    <li>Alle Eingaben werden serverseitig geprüft und bereinigt.</li>
   </ul>
-  <p class="small">Als Veranstalter sind Sie für den Datenschutz gegenüber Ihren Teilnehmern verantwortlich. Bitte informieren Sie z. B. per Aushang darüber, welche Daten zu welchem Zweck verarbeitet werden, insbesondere bei der Zeiterfassung.</p>
-
-  <section class="flow">
-    <h2><span class="n">18</span>Fehlerbehebung</h2>
-    <table>
-      <tr><th style="width: 38%">Problem</th><th>Lösung</th></tr>
-      <tr><td>Handy findet die Seite nicht</td><td>Ist das Handy im <b>selben WLAN</b>? Mobile Daten kurz ausschalten. Die Adresse genau wie angezeigt eingeben (mit <code>:3000</code>). Die Windows-Firewall-Freigabe prüfen. Manche Router trennen Geräte voneinander („Client-Isolation“ / Gäste-WLAN): diese Einstellung im Router ausschalten.</td></tr>
-      <tr><td>„Port ist bereits belegt“</td><td>Ein anderes Programm nutzt den Port. In der Desktop-App einen anderen Port eintragen (z. B. 3001) und neu starten.</td></tr>
-      <tr><td>Adresse hat sich geändert</td><td>Der Router hat dem Laptop eine neue Adresse gegeben. Den neuen QR-Code verwenden. Tipp: Dem Laptop im Router eine feste Adresse zuweisen.</td></tr>
-      <tr><td>Admin-Code vergessen</td><td>Aus Sicherheitsgründen gibt es kein Zurücksetzen per Knopf. Bitte wenden Sie sich an den Support.</td></tr>
-      <tr><td>„Die Testversion erlaubt höchstens 10 Teilnehmer“</td><td>Lizenz eintragen (Kapitel 14) oder nicht mehr benötigte Teilnehmer abmelden.</td></tr>
-      <tr><td>Check-in: „QR-Code nicht gültig“</td><td>Es wurde ein alter oder abfotografierter Code gescannt. Den aktuell an der Station angezeigten Code scannen.</td></tr>
-      <tr><td>Excel-Import erkennt Spalten nicht</td><td>Die erste Zeile muss Spaltennamen enthalten (mindestens „Titel“ und „Start“). Am einfachsten die Importvorlage verwenden.</td></tr>
-      <tr><td>Etwas Wichtiges gelöscht</td><td>Einstellungen → Datenbank &amp; Sicherungen → passende Sicherung → <b>Wiederherstellen</b>.</td></tr>
-    </table>
-    <h3>Support</h3>
-    <p>MOSI Media · Moritz Bela · Mühlfelder Str. 40c, 82211 Herrsching · <b>hello@mosi-media.de</b></p>
-    <p class="small">Bitte bei Anfragen die Lizenz-Nr. (Einstellungen → Lizenz) und, wenn möglich, die Protokolldatei aus <code>EventManager_Data/logs</code> mitschicken.</p>
-  </section>
+  <h3>Verarbeitete Daten</h3>
+  <p>Gespeichert werden nur die für die Veranstaltung erforderlichen Daten: Anzeigename, Gruppe, Chatnachrichten und bei Nutzung der Zeiterfassung die Schichtzeiten. Über die Exportfunktionen und das Löschen des Datenordners behalten Sie die vollständige Kontrolle über die Daten.</p>
+  <div class="note warn"><div class="lbl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3 2 21h20L12 3Z"/><path d="M12 10v5M12 18v.01" stroke-linecap="round"/></svg>Wichtig</div><div><p>Als Veranstalter sind Sie gegenüber den Teilnehmern für den Datenschutz verantwortlich. Informieren Sie die Teilnehmer, zum Beispiel per Aushang, welche Daten zu welchem Zweck verarbeitet werden. Dies gilt insbesondere für die Zeiterfassung.</p></div></div>
 </section>
 
+<!-- ====================================================== 16 -->
+<section class="ch" data-title="Störungsbeseitigung">
+  <p class="intro">Die folgende Tabelle nennt häufige Störungen, ihre wahrscheinliche Ursache und die Abhilfe.</p>
+  <table>
+    <thead><tr><th style="width:24%">Störung</th><th style="width:30%">Mögliche Ursache</th><th>Abhilfe</th></tr></thead>
+    <tbody>
+      <tr><td class="k">Smartphone erreicht die Seite nicht</td><td>Gerät nicht im selben WLAN oder mobile Daten aktiv</td><td>Mit dem Veranstaltungs-WLAN verbinden, mobile Daten vorübergehend ausschalten. Adresse vollständig mit Port eingeben.</td></tr>
+      <tr><td></td><td>Firewall blockiert den Zugriff</td><td>Zugriff für private Netzwerke erlauben. Die Freigabe kann in der Desktop-App unter <span class="ui">Verbindung</span> eingerichtet werden.</td></tr>
+      <tr><td></td><td>Router trennt WLAN-Geräte voneinander (Client-Isolation, Gäste-WLAN)</td><td>Client-Isolation im Router deaktivieren oder ein anderes WLAN verwenden.</td></tr>
+      <tr><td class="k">Meldung „Port ist bereits belegt“</td><td>Ein anderes Programm verwendet den Port</td><td>Anderen Port eintragen, zum Beispiel 3001, und den Server neu starten.</td></tr>
+      <tr><td class="k">QR-Code führt ins Leere</td><td>Rechner hat vom Router eine neue Adresse erhalten</td><td>Aktuellen QR-Code verwenden. Dem Rechner im Router eine feste Adresse zuweisen.</td></tr>
+      <tr><td class="k">Admin-Code vergessen</td><td>–</td><td>Support kontaktieren. Ein Zurücksetzen über die Oberfläche ist aus Sicherheitsgründen nicht vorgesehen.</td></tr>
+      <tr><td class="k">„Die Testversion erlaubt höchstens 10 Teilnehmer“</td><td>Keine Lizenz aktiviert</td><td>Lizenz aktivieren (Kapitel <span data-ref-title="Lizenz"></span>) oder nicht mehr benötigte Teilnehmer abmelden.</td></tr>
+      <tr><td class="k">Check-in: „QR-Code nicht gültig“</td><td>Alter oder fotografierter Code gescannt</td><td>Den aktuell an der Station angezeigten Code scannen.</td></tr>
+      <tr><td class="k">Excel-Import erkennt keine Spalten</td><td>Erste Zeile enthält keine Spaltennamen</td><td>Spaltennamen ergänzen, mindestens „Titel“ und „Start“, oder die Importvorlage verwenden.</td></tr>
+      <tr><td class="k">Daten versehentlich gelöscht</td><td>–</td><td>Früheren Stand aus einer Sicherung wiederherstellen (Kapitel <span data-ref-title="Datensicherung"></span>).</td></tr>
+    </tbody>
+  </table>
+  <p class="tcap"><span class="fn" data-tab>Tab.</span><span>Störungen und Abhilfe</span></p>
+
+  <h3>Support</h3>
+  <p>Geben Sie bei Anfragen bitte die Lizenznummer aus <span class="ui">Einstellungen &gt; Lizenz</span> an und fügen Sie nach Möglichkeit die aktuelle Protokolldatei aus <code>EventManager_Data\logs</code> bei.</p>
+  <table><tbody>
+    <tr><td class="k">Anschrift</td><td>MOSI Media, Moritz Bela, Mühlfelder Str. 40c, 82211 Herrsching</td></tr>
+    <tr><td class="k">E-Mail</td><td>hello@mosi-media.de</td></tr>
+  </tbody></table>
+</section>
+
+<!-- ====================================================== Anhang -->
+<section class="ch" data-title="Checkliste für den Veranstaltungstag" data-app>
+  <p class="intro">Diese Checkliste kann ausgedruckt und vor jeder Veranstaltung abgearbeitet werden.</p>
+  <h3>Vorbereitung</h3>
+  <ul class="check">
+    <li>Veranstaltungstage, Zeitplan und Ansprechpartner eingetragen</li>
+    <li>Zugangscodes je Gruppe angelegt und Rechte geprüft</li>
+    <li>Branding hinterlegt, Lizenz aktiv</li>
+    <li>Aufgaben für Auf- und Abbau angelegt und besetzt</li>
+    <li>Veranstaltungsrechner hat im Router eine feste IP-Adresse</li>
+    <li>QR-Code für Teilnehmer ausgedruckt</li>
+  </ul>
+  <h3>Am Veranstaltungsort</h3>
+  <ul class="check">
+    <li>Rechner am Netzteil, Energiesparmodus und automatische Updates deaktiviert</li>
+    <li>Server gestartet, Adresse in der Desktop-App geprüft</li>
+    <li>Test mit einem Smartphone: Anmeldung, Zeitplan, Chat</li>
+    <li>Check-in-Station auf Bildschirm oder Tablet geöffnet</li>
+    <li>QR-Codes an Crew-Eingang, Backstage und Produktionsbüro ausgehängt</li>
+    <li>Datenschutzhinweis für Teilnehmer ausgehängt</li>
+  </ul>
+  <h3>Nach der Veranstaltung</h3>
+  <ul class="check">
+    <li>Alle offenen Schichten ausgecheckt</li>
+    <li>Arbeitszeiten exportiert</li>
+    <li>Event-Bericht erstellt</li>
+    <li>Ordner <code>EventManager_Data</code> archiviert</li>
+    <li>Bei Bedarf Veranstaltung als Vorlage gespeichert</li>
+  </ul>
+</section>
+
+<section class="ch" data-title="Technische Daten" data-app>
+  <table>
+    <thead><tr><th style="width:34%">Merkmal</th><th>Wert</th></tr></thead>
+    <tbody>
+      <tr><td class="k">Betriebssystem</td><td>Windows 10 oder 11, 64 Bit</td></tr>
+      <tr><td class="k">Auslieferung</td><td>Portables Programm, keine Installation</td></tr>
+      <tr><td class="k">Netzwerk</td><td>Lokales Netzwerk (WLAN oder LAN), keine Internetverbindung erforderlich</td></tr>
+      <tr><td class="k">Standard-Port</td><td>3000, einstellbar</td></tr>
+      <tr><td class="k">Alternativer Hostname</td><td><code>event-manager.local</code></td></tr>
+      <tr><td class="k">Verschlüsselung</td><td>HTTPS mit lokaler Zertifizierungsstelle, für Benachrichtigungen</td></tr>
+      <tr><td class="k">Datenbank</td><td>SQLite, gespeichert im Datenordner</td></tr>
+      <tr><td class="k">Automatische Sicherung</td><td>Alle 15 Minuten (einstellbar), bei Start und Beenden</td></tr>
+      <tr><td class="k">Unterstützte Browser</td><td>Safari (iOS), Chrome (Android), aktuelle Desktop-Browser</td></tr>
+      <tr><td class="k">Importformate Zeitplan</td><td>.xlsx, .csv</td></tr>
+      <tr><td class="k">Exportformate</td><td>PDF, .xlsx, .csv, .sqlite, .json</td></tr>
+      <tr><td class="k">Logo</td><td>PNG oder JPG, höchstens 400 KB</td></tr>
+      <tr><td class="k">Admin-Code</td><td>Mindestens 6 Zeichen, gespeichert als Hash</td></tr>
+      <tr><td class="k">Schichtdauer</td><td>Höchstens 24 Stunden je Schicht</td></tr>
+      <tr><td class="k">Testversion</td><td>Höchstens 10 gleichzeitig angemeldete Teilnehmer</td></tr>
+    </tbody>
+  </table>
+  <p class="tcap"><span class="fn" data-tab>Tab.</span><span>Technische Daten</span></p>
+</section>
+
+<section class="ch" data-title="Begriffe" data-app>
+  <table>
+    <thead><tr><th style="width:26%">Begriff</th><th>Erklärung</th></tr></thead>
+    <tbody>
+      <tr><td class="k">Admin-Code</td><td>Kennwort für den Admin-Bereich, festgelegt bei der Ersteinrichtung</td></tr>
+      <tr><td class="k">Admin-Bereich</td><td>Verwaltungsoberfläche im Browser unter <code>/admin</code></td></tr>
+      <tr><td class="k">Ankündigung</td><td>Mitteilung an alle Teilnehmer, die oben in der App erscheint</td></tr>
+      <tr><td class="k">Check-in-Station</td><td>Bildschirmansicht mit QR-Code zum Ein- und Auschecken</td></tr>
+      <tr><td class="k">Client-Isolation</td><td>Routerfunktion, die WLAN-Geräte voneinander abschottet. Muss für den Event Manager deaktiviert sein.</td></tr>
+      <tr><td class="k">Datenordner</td><td>Ordner <code>EventManager_Data</code> mit Datenbank, Sicherungen, Einstellungen und Protokollen</td></tr>
+      <tr><td class="k">Desktop-App</td><td>Programmfenster auf dem Veranstaltungsrechner zum Starten und Überwachen des Servers</td></tr>
+      <tr><td class="k">Port</td><td>Nummer, unter der der Server im Netzwerk erreichbar ist. Voreinstellung 3000.</td></tr>
+      <tr><td class="k">Schicht</td><td>Zeitraum zwischen Ein- und Auschecken einer Person</td></tr>
+      <tr><td class="k">Teilnehmer-App</td><td>Ansicht für Smartphones, geöffnet über QR-Code oder Adresse</td></tr>
+      <tr><td class="k">Veranstaltungsrechner</td><td>Windows-Rechner, auf dem der Event Manager läuft</td></tr>
+      <tr><td class="k">Vorlage</td><td>Gespeicherte Veranstaltung zur Wiederverwendung</td></tr>
+      <tr><td class="k">Zugangscode</td><td>Code, mit dem sich Teilnehmer einer Gruppe anmelden</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<div class="backpage">
+  <div class="box">
+    <div><b>MOSI Media</b><br />Moritz Bela<br />Mühlfelder Str. 40c<br />82211 Herrsching<br />hello@mosi-media.de</div>
+    <div style="text-align:right;color:#6b6b70">Event Manager 1.0<br />Bedienungsanleitung<br />EM-BA-DE-100 · Ausgabe 01/2027<br />© 2027 MOSI Media</div>
+  </div>
+</div>
+
+<script>
+  // Nummerierung von Kapiteln, Abschnitten, Abbildungen und Tabellen; Inhaltsverzeichnis
+  (function () {
+    var chapters = document.querySelectorAll('section.ch');
+    var toc = document.getElementById('toc');
+    var keyNum = {}, titleNum = {}, n = 0, a = 0;
+    chapters.forEach(function (sec) {
+      var app = sec.hasAttribute('data-app');
+      var num = app ? 'Anhang ' + String.fromCharCode(65 + a) : String(++n);
+      var short = app ? String.fromCharCode(65 + a++) : num;
+      var title = sec.getAttribute('data-title');
+      if (sec.dataset.key) keyNum[sec.dataset.key] = short;
+      titleNum[title] = short;
+      var head = document.createElement('div');
+      head.className = 'ch-head';
+      head.innerHTML = '<div class="ch-num">' + short + '</div><div><div class="ch-kicker">' + (app ? 'Anhang' : 'Kapitel') + '</div><h2><span class="hn">' + (app ? 'Anhang ' : '') + short + ' </span>' + title + '</h2></div>';
+      sec.insertBefore(head, sec.firstChild);
+      var li = document.createElement('li');
+      li.innerHTML = '<div class="c" data-toc="' + short + ' ' + title + '"><span class="n">' + short + '</span><span>' + title + '</span><span class="d"></span><span class="p"></span></div>';
+      var s = 0, f = 0, t = 0;
+      sec.querySelectorAll('h3').forEach(function (h) {
+        var sn = short + '.' + (++s);
+        var txt = h.textContent;
+        h.innerHTML = '<span class="hn">' + sn + '</span><span>' + txt + '</span>';
+        var d = document.createElement('div');
+        d.className = 's'; d.setAttribute('data-toc', sn + txt);
+        d.innerHTML = '<span class="n">' + sn + '</span><span>' + txt + '</span><span class="d"></span><span class="p"></span>';
+        li.appendChild(d);
+      });
+      sec.querySelectorAll('[data-fig]').forEach(function (e) { e.textContent = 'Abb. ' + short + '.' + (++f); });
+      sec.querySelectorAll('[data-tab]').forEach(function (e) { e.textContent = 'Tab. ' + short + '.' + (++t); });
+      toc.appendChild(li);
+    });
+    document.querySelectorAll('[data-ref]').forEach(function (e) { e.textContent = keyNum[e.getAttribute('data-ref')] || ''; });
+    document.querySelectorAll('[data-ref-title]').forEach(function (e) { e.textContent = titleNum[e.getAttribute('data-ref-title')] || ''; });
+    // Vom Build-Skript aufgerufen: Seitenzahlen ins Inhaltsverzeichnis schreiben
+    window.setPages = function (map) {
+      document.querySelectorAll('[data-toc]').forEach(function (e) { e.querySelector('.p').textContent = map[e.getAttribute('data-toc')] || ''; });
+    };
+    window.chapterList = function () {
+      return Array.prototype.map.call(document.querySelectorAll('section.ch .ch-head h2'), function (h) { return h.textContent; });
+    };
+  })();
+</script>
 </body>
 </html>
