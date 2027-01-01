@@ -1,0 +1,37 @@
+# Baut das VPS-Paket und stellt es als Download bereit:
+# https://github.com/<repo>/releases/download/cloud/em.tar.gz
+name: Cloud-Paket bauen
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'cloud/**'
+      - 'server/**'
+      - 'web/src/**'
+      - 'scripts/pack-cloud.js'
+      - '.github/workflows/cloud-package.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build:web
+      - run: node scripts/pack-cloud.js
+      - name: Als Download bereitstellen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp release/EventManager-Cloud.tar.gz em.tar.gz
+          gh release view cloud --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create cloud --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+              --title "Event Manager Cloud (VPS)" --notes "Installationspaket für den VPS."
+          gh release upload cloud em.tar.gz --repo "$GITHUB_REPOSITORY" --clobber
