@@ -3,101 +3,71 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="robots" content="noindex" />
-<title>Event Manager – Kundenverwaltung</title>
+<meta name="robots" content="noindex, nofollow" />
+<title>Kundenverwaltung · Event Manager</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml" />
 <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="logo" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M5 13 13 5"/><path d="M5 20 20 5"/><path d="M5 27 27 5"/><path d="M12 27 27 12"/><path d="M19 27 27 19"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20v-1a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v1"/><circle cx="10" cy="7.5" r="3.5"/><path d="M17 4.5a3.5 3.5 0 0 1 0 6.5M21 20v-1a5 5 0 0 0-3-4.6"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3M14.5 8.5l2 2"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6.5 8.5 6.5 8.5-6.5"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 16l-4-4 4-4M6 12h10"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6L12 3Z"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+</svg>
+
 <div id="login" class="login" hidden>
-  <form id="loginForm" class="login-card">
-    <svg class="mark" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M5 13 13 5"/><path d="M5 20 20 5"/><path d="M5 27 27 5"/><path d="M12 27 27 12"/><path d="M19 27 27 19"/></svg>
+  <form id="loginForm" class="login-card" autocomplete="on">
+    <svg class="mark"><use href="#logo" /></svg>
     <h1>Kundenverwaltung</h1>
-    <p class="dim">Event Manager Cloud</p>
-    <label class="field"><span>Passwort</span><input class="input" type="password" name="password" autocomplete="current-password" autofocus /></label>
+    <p class="dim" id="loginSub">Event Manager Cloud</p>
+    <label class="field" id="pwField"><span>Passwort</span><input class="input" type="password" name="password" autocomplete="current-password" autofocus /></label>
+    <label class="field" id="codeField" hidden><span>Bestätigungscode aus der Authenticator-App</span><input class="input code-input" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="123 456" /></label>
     <button class="btn primary wide" type="submit">Anmelden</button>
     <p class="err" id="loginErr" role="alert"></p>
+    <p class="fine">Nur für autorisierte Personen. Anmeldungen werden protokolliert.</p>
   </form>
 </div>
 
-<div id="app" hidden>
-  <header class="top">
-    <div class="brand"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M5 13 13 5"/><path d="M5 20 20 5"/><path d="M5 27 27 5"/><path d="M12 27 27 12"/><path d="M19 27 27 19"/></svg><span>Kundenverwaltung</span></div>
-    <nav class="pillnav" id="nav">
-      <button data-view="tenants" class="active">Kunden</button>
-      <button data-view="licenses">Lizenzen</button>
-      <button data-view="settings">Einstellungen</button>
+<div id="app" class="shell" hidden>
+  <aside class="side" id="side">
+    <div class="side-brand"><svg><use href="#logo" /></svg><div><b>Event Manager</b><span id="coName">Kundenverwaltung</span></div></div>
+    <nav id="nav">
+      <button data-view="dashboard"><svg><use href="#i-home" /></svg>Übersicht</button>
+      <button data-view="tenants"><svg><use href="#i-users" /></svg>Kunden<span class="count" id="navTenants"></span></button>
+      <button data-view="licenses"><svg><use href="#i-key" /></svg>Lizenzen</button>
+      <button data-view="mails"><svg><use href="#i-mail" /></svg>E-Mails</button>
+      <button data-view="audit"><svg><use href="#i-list" /></svg>Protokoll</button>
+      <button data-view="settings"><svg><use href="#i-gear" /></svg>Einstellungen</button>
     </nav>
-    <button class="icon-btn" id="logout" title="Abmelden" aria-label="Abmelden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 16l-4-4 4-4M6 12h10"/></svg></button>
-  </header>
-
-  <main>
-    <section data-page="tenants">
-      <div class="head">
-        <div><p class="dim">Server <b id="hostLabel">–</b></p><h2>Kunden</h2></div>
-        <button class="btn primary" id="newTenant"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Neuer Kunde</button>
-      </div>
-      <div class="stats" id="stats"></div>
-      <div id="warn"></div>
-      <div class="list" id="tenantList"></div>
-    </section>
-
-    <section data-page="licenses" hidden>
-      <div class="head"><div><p class="dim">Auch für die Windows-Version</p><h2>Lizenzen</h2></div></div>
-      <div class="grid2">
-        <form class="card" id="licForm">
-          <h3>Neue Lizenz erstellen</h3>
-          <div class="form-grid">
-            <label class="field full"><span>Lizenznehmer *</span><input class="input" name="name" maxlength="120" required /></label>
-            <label class="field"><span>E-Mail</span><input class="input" name="email" type="email" maxlength="120" /></label>
-            <label class="field"><span>Edition</span><input class="input" name="edition" value="Pro" maxlength="40" /></label>
-            <label class="field"><span>Max. Teilnehmer (leer = unbegrenzt)</span><input class="input" name="max" type="number" min="1" /></label>
-            <label class="field"><span>Gültig bis (leer = unbefristet)</span><input class="input" name="expires" type="date" /></label>
-          </div>
-          <button class="btn primary" type="submit">Lizenz erstellen</button>
-          <p class="err" id="licErr" role="alert"></p>
-          <div id="licOut"></div>
-        </form>
-        <div class="card"><h3>Ausgestellte Lizenzen</h3><div id="licList" class="table-wrap"></div></div>
-      </div>
-    </section>
-
-    <section data-page="settings" hidden>
-      <div class="head"><div><p class="dim">Kundenverwaltung</p><h2>Einstellungen</h2></div></div>
-      <div class="grid2">
-        <form class="card" id="hostForm">
-          <h3>Öffentliche Adresse des Servers</h3>
-          <p class="dim">IP-Adresse oder Domain des VPS. Daraus werden die Adressen für Kunden und QR-Codes gebildet.</p>
-          <label class="field"><span>Adresse</span><input class="input" name="publicHost" placeholder="z. B. 85.214.10.20" /></label>
-          <button class="btn" type="submit">Speichern</button>
-          <p class="ok" id="hostOk"></p>
-        </form>
-        <form class="card" id="keyForm">
-          <h3>Privater Lizenzschlüssel</h3>
-          <p class="dim" id="keyState"></p>
-          <p class="dim">Inhalt der Datei <code>lizenz-privat.pem</code> einfügen. Der Schlüssel wird nur auf diesem Server gespeichert (nur für root lesbar) und geprüft, ob er zum Programm passt.</p>
-          <label class="field"><span>PEM-Inhalt</span><textarea class="input area" name="pem" rows="5" placeholder="-----BEGIN PRIVATE KEY-----"></textarea></label>
-          <button class="btn" type="submit">Schlüssel hinterlegen</button>
-          <p class="err" id="keyErr" role="alert"></p>
-        </form>
-        <form class="card" id="pwForm">
-          <h3>Passwort ändern</h3>
-          <label class="field"><span>Aktuelles Passwort</span><input class="input" type="password" name="current" autocomplete="current-password" /></label>
-          <label class="field"><span>Neues Passwort (mind. 10 Zeichen)</span><input class="input" type="password" name="next" autocomplete="new-password" /></label>
-          <button class="btn" type="submit">Ändern</button>
-          <p class="err" id="pwErr" role="alert"></p>
-        </form>
-        <div class="card">
-          <h3>Ports</h3>
-          <p class="dim">Kunden erhalten automatisch den nächsten freien Port aus dem Bereich <b id="portRange">–</b>. Dieser Bereich muss in der Firewall des VPS freigegeben sein.</p>
-        </div>
-      </div>
-    </section>
-  </main>
+    <div class="side-foot">
+      <div class="who"><svg><use href="#i-shield" /></svg><span id="secState">Angemeldet</span></div>
+      <button class="btn ghost sm wide" id="logout"><svg><use href="#i-out" /></svg>Abmelden</button>
+    </div>
+  </aside>
+  <div class="side-bg" id="sideBg"></div>
+  <div class="main">
+    <header class="bar">
+      <button class="icon-btn menu-btn" id="menuBtn" aria-label="Menü"><svg><use href="#i-menu" /></svg></button>
+      <div class="crumbs"><span class="dim" id="crumb">Übersicht</span></div>
+      <div class="bar-right" id="barRight"></div>
+    </header>
+    <main id="view"></main>
+  </div>
 </div>
 
 <div class="modal-bg" id="modalBg" hidden><div class="modal" id="modal" role="dialog" aria-modal="true"></div></div>
-<div class="toasts" id="toasts"></div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
 <script src="app.js"></script>
 </body>
 </html>

@@ -37,13 +37,52 @@ und Lizenzen und startest oder stoppst die Bereiche.
    **TCP 8443** und **TCP 4001–4999**.
 4. Im Browser `https://DEINE-IP:8443` öffnen. Der Browser warnt einmalig vor dem Zertifikat,
    weil es selbst erstellt ist: „Erweitert“ → „Weiter zu …“.
-5. Unter **Einstellungen** den Inhalt von `lizenz-privat.pem` einfügen. Erst dann kannst du Lizenzen ausstellen.
+5. Unter **Einstellungen → Server & Lizenzschlüssel** den Inhalt von `lizenz-privat.pem` einfügen.
+   Erst dann kannst du Lizenzen ausstellen.
+6. Unter **Einstellungen → E-Mail-Versand** dein Postfach eintragen (siehe unten) und eine Testnachricht senden.
+7. Unter **Einstellungen → Sicherheit** die Zwei-Faktor-Anmeldung einschalten.
+
+Die **Übersicht** zeigt, welche dieser Schritte noch offen sind.
 
 ## Einen Kunden anlegen
 
-**Kunden → Neuer Kunde** → Name eintragen, Lizenz wählen → **Kunde anlegen**.
-Angezeigt werden die Adressen und der **Admin-Code**. Den Admin-Code nur jetzt notieren und
-dem Kunden geben; vergessen ist kein Problem, über **Neuen Admin-Code vergeben** erzeugst du einen neuen.
+**Kunden → Neuer Kunde** → Firma, Ansprechpartner und E-Mail eintragen, Lizenz wählen → **Kunde anlegen**.
+Angezeigt werden die Adressen und der **Admin-Code**. Ist der E-Mail-Versand eingerichtet, bekommt
+der Kunde die Zugangsdaten automatisch per E-Mail. Vergessen ist kein Problem: über
+**Neuen Admin-Code vergeben** erzeugst du einen neuen (auf Wunsch direkt per E-Mail).
+
+## E-Mail-Versand
+
+Die Verwaltung verschickt E-Mails über dein eigenes Postfach (kein externer Dienst).
+Für ein Strato-Postfach unter **Einstellungen → E-Mail-Versand**:
+
+| Feld | Wert |
+|---|---|
+| SMTP-Server | `smtp.strato.de` |
+| Port | `465`, Verschlüsselung SSL/TLS |
+| Benutzername | die vollständige E-Mail-Adresse |
+| Passwort | das Passwort dieses Postfachs |
+| Absenderadresse | dieselbe E-Mail-Adresse |
+
+Dann **Testnachricht senden**. Das Passwort wird nur auf deinem Server gespeichert.
+
+Was automatisch verschickt wird (abschaltbar unter **Einstellungen → Automatik**):
+
+- **Zugangsdaten**, wenn du einen Kunden mit E-Mail-Adresse anlegst
+- **Erinnerung vor Ablauf einer Lizenz**, standardmäßig 30 und 7 Tage vorher, jede Stufe nur einmal
+- auf Wunsch eine **Kopie jeder E-Mail an dich** (BCC)
+
+Die Texte bearbeitest du unter **E-Mails → Vorlagen**; jede versendete Nachricht steht im
+**Versandprotokoll**.
+
+## Datenschutz
+
+- **Protokoll:** Anmeldungen und Änderungen werden mit IP-Adresse protokolliert und nach
+  90 Tagen automatisch gelöscht, das E-Mail-Versandprotokoll nach 365 Tagen
+  (einstellbar unter **Einstellungen → Datenschutz**).
+- **Datenauskunft (Art. 15 DSGVO):** Kunde öffnen → **Kontakt** → **Datenauskunft herunterladen**.
+- **Kunden-Veranstaltungsdaten** verarbeitest du im Auftrag deiner Kunden. Dafür brauchst du mit
+  jedem Cloud-Kunden einen Vertrag zur Auftragsverarbeitung (AVV).
 
 ## Update
 
@@ -72,3 +111,4 @@ Kundendaten, Lizenzen und Einstellungen in `/var/lib/eventmanager` bleiben erhal
 | Protokoll live | `journalctl -u eventmanager-hub -f` |
 | Neu starten | `systemctl restart eventmanager-hub` |
 | Passwort zurücksetzen | `runuser -u eventmanager -- env EM_CLOUD_DATA=/var/lib/eventmanager node /opt/eventmanager/cloud/hub.js --set-password` |
+| Zwei-Faktor abschalten (Handy verloren) | `runuser -u eventmanager -- env EM_CLOUD_DATA=/var/lib/eventmanager node /opt/eventmanager/cloud/hub.js --reset-2fa` und danach `systemctl restart eventmanager-hub` |
