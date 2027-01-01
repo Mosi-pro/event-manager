@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex" />
+<title>Event Manager – Kundenverwaltung</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<div id="login" class="login" hidden>
+  <form id="loginForm" class="login-card">
+    <svg class="mark" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M5 13 13 5"/><path d="M5 20 20 5"/><path d="M5 27 27 5"/><path d="M12 27 27 12"/><path d="M19 27 27 19"/></svg>
+    <h1>Kundenverwaltung</h1>
+    <p class="dim">Event Manager Cloud</p>
+    <label class="field"><span>Passwort</span><input class="input" type="password" name="password" autocomplete="current-password" autofocus /></label>
+    <button class="btn primary wide" type="submit">Anmelden</button>
+    <p class="err" id="loginErr" role="alert"></p>
+  </form>
+</div>
+
+<div id="app" hidden>
+  <header class="top">
+    <div class="brand"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M5 13 13 5"/><path d="M5 20 20 5"/><path d="M5 27 27 5"/><path d="M12 27 27 12"/><path d="M19 27 27 19"/></svg><span>Kundenverwaltung</span></div>
+    <nav class="pillnav" id="nav">
+      <button data-view="tenants" class="active">Kunden</button>
+      <button data-view="licenses">Lizenzen</button>
+      <button data-view="settings">Einstellungen</button>
+    </nav>
+    <button class="icon-btn" id="logout" title="Abmelden" aria-label="Abmelden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 16l-4-4 4-4M6 12h10"/></svg></button>
+  </header>
+
+  <main>
+    <section data-page="tenants">
+      <div class="head">
+        <div><p class="dim">Server <b id="hostLabel">–</b></p><h2>Kunden</h2></div>
+        <button class="btn primary" id="newTenant"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Neuer Kunde</button>
+      </div>
+      <div class="stats" id="stats"></div>
+      <div id="warn"></div>
+      <div class="list" id="tenantList"></div>
+    </section>
+
+    <section data-page="licenses" hidden>
+      <div class="head"><div><p class="dim">Auch für die Windows-Version</p><h2>Lizenzen</h2></div></div>
+      <div class="grid2">
+        <form class="card" id="licForm">
+          <h3>Neue Lizenz erstellen</h3>
+          <div class="form-grid">
+            <label class="field full"><span>Lizenznehmer *</span><input class="input" name="name" maxlength="120" required /></label>
+            <label class="field"><span>E-Mail</span><input class="input" name="email" type="email" maxlength="120" /></label>
+            <label class="field"><span>Edition</span><input class="input" name="edition" value="Pro" maxlength="40" /></label>
+            <label class="field"><span>Max. Teilnehmer (leer = unbegrenzt)</span><input class="input" name="max" type="number" min="1" /></label>
+            <label class="field"><span>Gültig bis (leer = unbefristet)</span><input class="input" name="expires" type="date" /></label>
+          </div>
+          <button class="btn primary" type="submit">Lizenz erstellen</button>
+          <p class="err" id="licErr" role="alert"></p>
+          <div id="licOut"></div>
+        </form>
+        <div class="card"><h3>Ausgestellte Lizenzen</h3><div id="licList" class="table-wrap"></div></div>
+      </div>
+    </section>
+
+    <section data-page="settings" hidden>
+      <div class="head"><div><p class="dim">Kundenverwaltung</p><h2>Einstellungen</h2></div></div>
+      <div class="grid2">
+        <form class="card" id="hostForm">
+          <h3>Öffentliche Adresse des Servers</h3>
+          <p class="dim">IP-Adresse oder Domain des VPS. Daraus werden die Adressen für Kunden und QR-Codes gebildet.</p>
+          <label class="field"><span>Adresse</span><input class="input" name="publicHost" placeholder="z. B. 85.214.10.20" /></label>
+          <button class="btn" type="submit">Speichern</button>
+          <p class="ok" id="hostOk"></p>
+        </form>
+        <form class="card" id="keyForm">
+          <h3>Privater Lizenzschlüssel</h3>
+          <p class="dim" id="keyState"></p>
+          <p class="dim">Inhalt der Datei <code>lizenz-privat.pem</code> einfügen. Der Schlüssel wird nur auf diesem Server gespeichert (nur für root lesbar) und geprüft, ob er zum Programm passt.</p>
+          <label class="field"><span>PEM-Inhalt</span><textarea class="input area" name="pem" rows="5" placeholder="-----BEGIN PRIVATE KEY-----"></textarea></label>
+          <button class="btn" type="submit">Schlüssel hinterlegen</button>
+          <p class="err" id="keyErr" role="alert"></p>
+        </form>
+        <form class="card" id="pwForm">
+          <h3>Passwort ändern</h3>
+          <label class="field"><span>Aktuelles Passwort</span><input class="input" type="password" name="current" autocomplete="current-password" /></label>
+          <label class="field"><span>Neues Passwort (mind. 10 Zeichen)</span><input class="input" type="password" name="next" autocomplete="new-password" /></label>
+          <button class="btn" type="submit">Ändern</button>
+          <p class="err" id="pwErr" role="alert"></p>
+        </form>
+        <div class="card">
+          <h3>Ports</h3>
+          <p class="dim">Kunden erhalten automatisch den nächsten freien Port aus dem Bereich <b id="portRange">–</b>. Dieser Bereich muss in der Firewall des VPS freigegeben sein.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="modal-bg" id="modalBg" hidden><div class="modal" id="modal" role="dialog" aria-modal="true"></div></div>
+<div class="toasts" id="toasts"></div>
+<script src="app.js"></script>
+</body>
+</html>

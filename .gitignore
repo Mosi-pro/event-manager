@@ -13,3 +13,4 @@ EventManager_Data_Preview/
 *.emlicense
 ausgestellte-lizenzen.csv
 web/dist-demo/
+cloud-data/

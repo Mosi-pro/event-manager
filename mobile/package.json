@@ -1,0 +1,17 @@
+{
+  "name": "event-manager-mobile",
+  "private": true,
+  "version": "1.0.0",
+  "description": "iOS-App für den Event Manager (verbindet sich mit einem Event-Manager-Server)",
+  "scripts": {
+    "ios:add": "cap add ios",
+    "ios:sync": "cap sync ios"
+  },
+  "dependencies": {
+    "@capacitor/core": "7.6.11",
+    "@capacitor/ios": "7.6.11"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "7.6.11"
+  }
+}

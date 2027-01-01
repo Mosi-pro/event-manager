@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<title>Event Manager</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<main class="wrap">
+  <header class="brand">
+    <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M5 13 13 5"/><path d="M5 20 20 5"/><path d="M5 27 27 5"/><path d="M12 27 27 12"/><path d="M19 27 27 19"/></svg>
+    <span>Event Manager</span>
+  </header>
+
+  <h1>Verbinden</h1>
+  <p class="dim">Wähle deine Veranstaltung oder füge einen neuen Server hinzu.</p>
+
+  <section id="saved" class="list"></section>
+
+  <button class="scan-btn" id="scanBtn" type="button">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg>
+    <span><b>QR-Code scannen</b><small>Zugang, Admin-Bereich oder Check-in-Station</small></span>
+  </button>
+
+  <form id="addForm" class="card">
+    <h2>Adresse eingeben</h2>
+    <label class="field"><span>Adresse</span><input class="input" name="addr" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="z. B. 85.214.10.20:4001" required /></label>
+    <label class="field"><span>Name (optional)</span><input class="input" name="name" maxlength="60" placeholder="z. B. Open Air 2027" /></label>
+    <div class="seg" id="modeSeg" role="group" aria-label="Bereich">
+      <button type="button" data-mode="app" aria-pressed="true">Teilnehmer</button>
+      <button type="button" data-mode="admin" aria-pressed="false">Admin</button>
+    </div>
+    <button class="btn primary" type="submit">Verbinden</button>
+    <p class="err" id="err" role="alert"></p>
+  </form>
+
+  <p class="hint">Zurück zu dieser Übersicht: in der Veranstaltung vom linken Bildschirmrand nach rechts wischen.</p>
+</main>
+
+<div class="scanner" id="scanner" hidden>
+  <video id="video" playsinline muted></video>
+  <div class="frame"><span></span></div>
+  <p id="scanMsg">QR-Code in den Rahmen halten</p>
+  <button class="btn" id="scanClose" type="button">Abbrechen</button>
+</div>
+<div class="loading" id="loading" hidden><div class="spin"></div><p id="loadMsg">Verbinde …</p><button class="btn" id="loadCancel" type="button">Abbrechen</button></div>
+
+<script src="jsqr.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

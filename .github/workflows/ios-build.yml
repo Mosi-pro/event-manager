@@ -1,0 +1,68 @@
+# Baut die iOS-App (unsigniert) als .ipa auf einem macOS-Rechner von GitHub.
+# Ergebnis: Actions → "iOS-App bauen" → Lauf öffnen → Artifacts → EventManager-iOS
+# Die unsignierte IPA wird mit Sideloadly (Windows) und einer Apple-ID aufs iPhone/iPad gebracht.
+name: iOS-App bauen
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'mobile/**'
+      - '.github/workflows/ios-build.yml'
+
+jobs:
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Abhängigkeiten
+        run: npm ci --no-audit --no-fund
+
+      - name: Capacitor synchronisieren (inkl. CocoaPods)
+        run: npx cap sync ios
+
+      - name: Build-Nummer setzen
+        working-directory: mobile/ios/App
+        run: |
+          sed -i '' "s/CURRENT_PROJECT_VERSION = [0-9]*;/CURRENT_PROJECT_VERSION = ${GITHUB_RUN_NUMBER};/g" App.xcodeproj/project.pbxproj
+
+      - name: Kompilieren (ohne Signatur)
+        working-directory: mobile/ios/App
+        run: |
+          xcodebuild \
+            -workspace App.xcworkspace \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build | tail -n 60
+          test -d build/Build/Products/Release-iphoneos/App.app
+
+      - name: IPA packen
+        working-directory: mobile/ios/App
+        run: |
+          rm -rf Payload && mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/App.app Payload/
+          zip -qry "EventManager-unsigned.ipa" Payload
+          ls -lh EventManager-unsigned.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EventManager-iOS
+          path: mobile/ios/App/EventManager-unsigned.ipa
+          retention-days: 30

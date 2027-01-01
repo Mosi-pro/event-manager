@@ -1,0 +1,16 @@
+{
+  "appId": "de.mosimedia.eventmanager",
+  "appName": "Event Manager",
+  "webDir": "www",
+  "backgroundColor": "#0b0b0c",
+  "server": {
+    "allowNavigation": ["*"],
+    "cleartext": true
+  },
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#0b0b0c",
+    "scrollEnabled": true,
+    "limitsNavigationsToAppBoundDomains": false
+  }
+}

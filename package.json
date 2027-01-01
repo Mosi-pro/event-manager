@@ -20,7 +20,9 @@
     "dist:win:signed": "npm run build:web && node scripts/dist-win.js --signed",
     "license": "node tools/license.js",
     "build:manual": "npm run build:web && node scripts/build-manual.js",
-    "build:demo": "cd web && vite build --config vite.demo.config.js"
+    "build:demo": "cd web && vite build --config vite.demo.config.js",
+    "pack:cloud": "node scripts/pack-cloud.js",
+    "cloud": "node cloud/hub.js"
   },
   "dependencies": {
     "express": "^4.22.3",
