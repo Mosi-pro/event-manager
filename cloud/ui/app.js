@@ -48,8 +48,17 @@
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
-  async function copy(text) { try { await navigator.clipboard.writeText(text); toast('In die Zwischenablage kopiert'); } catch (_) { toast('Kopieren nicht möglich', true); } }
-  const mailResult = (m) => { if (!m) return; if (m.ok) toast(`E-Mail an ${m.to} versendet`); else toast(`E-Mail nicht versendet: ${m.error}`, true); };
+  async function copy(text) {
+    try { await navigator.clipboard.writeText(text); toast('In die Zwischenablage kopiert'); return; } catch (_) { /* Ausweichweg */ }
+    // Bei selbstsigniertem Zertifikat ist die Zwischenablage-Schnittstelle oft gesperrt
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+    document.body.appendChild(ta); ta.select();
+    let ok = false; try { ok = document.execCommand('copy'); } catch (_) { ok = false; }
+    ta.parentNode.removeChild(ta);
+    toast(ok ? 'In die Zwischenablage kopiert' : 'Kopieren nicht möglich – bitte den Text markieren und kopieren', !ok);
+  }
+  const mailResult = (m) => { if (!m) return; if (m.queued) toast(`E-Mail an ${m.to} wird zugestellt – der Empfänger-Server verlangt einen späteren Versuch`); else if (m.ok) toast(`E-Mail an ${m.to} versendet`); else toast(`E-Mail nicht versendet: ${m.error}`, true); };
   async function busy(btn, fn) { btn.disabled = true; try { return await fn(); } finally { btn.disabled = false; } }
 
   // ------------------------------------------------ Dialoge
@@ -68,7 +77,7 @@
   function closeModal() { $('#modalBg').hidden = true; $('#modal').innerHTML = ''; const c = onClose; onClose = null; if (c) c(); }
   $('#modalBg').addEventListener('mousedown', (e) => { if (e.target.id === 'modalBg') closeModal(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#modalBg').hidden) closeModal(); });
-  $('#modal').addEventListener('click', (e) => { const c = e.target.closest('[data-copy]'); if (c) copy(c.dataset.copy); });
+  document.addEventListener('click', (e) => { const c = e.target.closest('[data-copy]'); if (c) copy(c.dataset.copy); });
 
   /** Zweite Ebene über einem offenen Dialog (Bestätigungen, Vorschau). */
   function layer({ title, sub = '', body = '', foot = '', wide = false }) {
@@ -593,7 +602,7 @@
       const [r, s] = await Promise.all([api('/mails'), api('/mail')]);
       el.innerHTML = `${s.configured ? '' : '<div class="notice"><span>Der E-Mail-Versand ist noch nicht eingerichtet.</span><button class="btn sm" data-go="settings/mail">Einrichten</button></div>'}
         <div class="table-wrap">${r.mails.length ? `<table><thead><tr><th>Zeitpunkt</th><th>Empfänger</th><th>Betreff</th><th class="hide-m">Anlass</th><th>Status</th></tr></thead><tbody>
-          ${r.mails.map((x) => `<tr><td style="white-space:nowrap">${fmtTs(x.at)}</td><td>${esc(x.to)}</td><td>${esc(x.subject || '–')}</td><td class="hide-m">${esc(x.context || '')}</td><td>${x.ok ? '<span class="pill on">zugestellt</span>' : `<span class="pill bad" title="${esc(x.error)}">fehlgeschlagen</span><div class="sub">${esc(x.error)}</div>`}</td></tr>`).join('')}</tbody></table>` : '<div class="empty"><b>Noch keine E-Mails versendet</b></div>'}</div>
+          ${r.mails.map((x) => `<tr><td style="white-space:nowrap">${fmtTs(x.at)}</td><td>${esc(x.to)}</td><td>${esc(x.subject || '–')}</td><td class="hide-m">${esc(x.context || '')}</td><td>${x.queued ? `<span class="pill warn">wird zugestellt</span><div class="sub">${esc(x.error)}</div>` : x.ok ? '<span class="pill on">zugestellt</span>' : `<span class="pill bad" title="${esc(x.error)}">fehlgeschlagen</span><div class="sub">${esc(x.error)}</div>`}</td></tr>`).join('')}</tbody></table>` : '<div class="empty"><b>Noch keine E-Mails versendet</b></div>'}</div>
         <p class="hint" style="margin-top:10px">Einträge werden nach ${r.days} Tagen automatisch gelöscht (Einstellungen → Datenschutz).</p>`;
     } catch (err) { fail(err); }
   }
@@ -682,10 +691,15 @@
     }
 
     if (tab === 'mail') {
-      const php = ms.method !== 'smtp';
+      const meth = ['smtp', 'direct'].includes(ms.method) ? ms.method : 'php';
+      const php = meth === 'php';
       body.innerHTML = `<div class="cols"><form class="card" id="smtpForm"><h2>Versandweg</h2><p>Wie die Verwaltung E-Mails verschickt.</p>
-        <div class="seg" id="mMethod" style="margin-bottom:18px"><button type="button" data-m="php" class="${php ? 'on' : ''}">Über meine Website (PHP)</button><button type="button" data-m="smtp" class="${php ? '' : 'on'}">Eigener SMTP-Server</button></div>
-        <input type="hidden" name="method" value="${php ? 'php' : 'smtp'}" />
+        <div class="seg" id="mMethod" style="margin-bottom:18px;flex-wrap:wrap"><button type="button" data-m="direct" class="${meth === 'direct' ? 'on' : ''}">Direkt vom Server</button><button type="button" data-m="php" class="${php ? 'on' : ''}">Über Website (PHP)</button><button type="button" data-m="smtp" class="${meth === 'smtp' ? 'on' : ''}">SMTP-Server</button></div>
+        <input type="hidden" name="method" value="${meth}" />
+        <div data-pane="direct" ${meth === 'direct' ? '' : 'hidden'}>
+          <p class="dim" style="font-size:14px">Die Verwaltung stellt jede E-Mail selbst beim Mailserver des Empfängers zu – ohne fremden Dienst. Damit die Mails nicht im Spam landen, braucht deine Domain einmalig die DNS-Einträge rechts (bei Strato unter <b style="font-weight:400">Domains → Verwalten → DNS</b>).</p>
+          <p class="hint">Reihenfolge: Absenderadresse eintragen → Speichern → DNS-Einträge bei Strato anlegen → „DNS prüfen“ → Testnachricht.</p>
+        </div>
         <div data-pane="php" ${php ? '' : 'hidden'}>
           <p class="dim" style="font-size:14px">Die E-Mails werden über deinen Webspace (z. B. Strato) mit PHP <code>mail()</code> verschickt – ohne Postfach-Passwort. Dafür liegt dort eine kleine PHP-Datei mit einem geheimen Schlüssel.</p>
           <div class="steps" style="margin:14px 0">
@@ -696,7 +710,7 @@
           <label class="field"><span>Adresse der PHP-Datei</span><input class="input" name="phpUrl" value="${esc(ms.phpUrl)}" placeholder="https://www.mosi-media.de/mail/em-mail.php" /></label>
           <p class="hint">Schlüssel erneuern (z. B. wenn die Datei in falsche Hände geraten ist) – danach die Datei neu herunterladen und hochladen. <button class="btn sm ghost" type="button" id="newToken">Schlüssel erneuern</button></p>
         </div>
-        <div data-pane="smtp" ${php ? 'hidden' : ''}>
+        <div data-pane="smtp" ${meth === 'smtp' ? '' : 'hidden'}>
         <div class="grid"><label class="field"><span>SMTP-Server</span><input class="input" name="host" value="${esc(ms.host)}" placeholder="smtp.strato.de" /></label>
         <label class="field"><span>Port</span><input class="input" name="port" type="number" value="${esc(ms.port)}" /></label>
         <label class="field"><span>Verschlüsselung</span><select class="input" name="security"><option value="ssl" ${ms.security === 'ssl' ? 'selected' : ''}>SSL/TLS (Port 465)</option><option value="starttls" ${ms.security === 'starttls' ? 'selected' : ''}>STARTTLS (Port 587)</option></select></label>
@@ -714,8 +728,36 @@
           <label class="field"><span>Testnachricht an</span><input class="input" type="email" id="testTo" value="${esc(ms.adminEmail || ms.fromEmail)}" /></label>
           <button class="btn" id="testBtn" ${mail.configured ? '' : 'disabled'}>Testnachricht senden</button><p class="err" id="testErr"></p></div>
           <div class="card" id="mHelp"></div></div></div>`;
+      const dnsBox = async () => {
+        const box = $('#mHelp');
+        box.innerHTML = '<h2>DNS-Einträge</h2><p>Werden geprüft …</p>';
+        let d;
+        try { d = await api('/mail/dns'); } catch (err) { box.innerHTML = `<h2>DNS-Einträge</h2><p>${esc(err.message)}</p>`; return; }
+        if (!$('#mHelp') || $('#smtpForm [name=method]').value !== 'direct') return;
+        const pill = (ok, y = 'in Ordnung', n = 'fehlt') => `<span class="pill ${ok ? 'on' : 'warn'}"><i></i>${ok ? y : n}</span>`;
+        box.innerHTML = `<div class="card-head"><h2>DNS-Einträge für ${esc(d.domain)}</h2><button class="btn sm" type="button" id="dnsAgain">DNS prüfen</button></div>
+          <p>Bei Strato als Typ <b style="font-weight:400">TXT</b> anlegen. Änderungen brauchen oft 15–60 Minuten, bis sie sichtbar sind.</p>
+          ${d.records.map((r) => `<div style="border-top:1px solid var(--line);padding:12px 0">
+            <div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><b style="font-weight:400">${esc(r.label)}</b>${pill(r.ok)}</div>
+            <dl class="kv" style="margin-top:8px"><dt>Name bei Strato</dt><dd class="mono">${esc(r.rel)}</dd><dt>Typ</dt><dd>${r.type}</dd><dt>Wert</dt><dd><div class="keybox" style="font-size:12px;margin:0">${esc(r.value)}</div><button class="btn sm" type="button" data-copy="${esc(r.value)}" style="margin-top:6px">Wert kopieren</button></dd></dl>
+            ${r.replace ? '<p class="hint" style="margin:6px 0 0">Es gibt schon einen SPF-Eintrag: diesen durch den Wert oben <b style="font-weight:400">ersetzen</b>, nicht zusätzlich anlegen.</p>' : ''}</div>`).join('')}
+          <div style="border-top:1px solid var(--line);padding:12px 0">
+            <div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><b style="font-weight:400">Port 25 (ausgehend)</b>${pill(d.port25 && d.port25.ok, 'offen', 'blockiert')}</div>
+            <p class="hint" style="margin:6px 0 0">${d.port25 && d.port25.ok ? 'Der Server kann Mails zustellen.' : esc((d.port25 && d.port25.detail) || '') + ' Bei netcup: im Support-Bereich um Freischaltung von Port 25 bitten.'}</p></div>
+          <div style="border-top:1px solid var(--line);padding:12px 0 0">
+            <div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><b style="font-weight:400">Reverse-DNS der IP ${esc(d.ip)}</b>${pill(d.ptr && d.ptr.ok, 'in Ordnung', 'empfohlen')}</div>
+            <p class="hint" style="margin:6px 0 0">Aktuell: <span class="mono">${esc((d.ptr && d.ptr.name) || 'nicht gesetzt')}</span>. Optional, verbessert die Zustellung: bei netcup im Server Control Panel unter <b style="font-weight:400">Netzwerk → rDNS</b> einen Namen setzen, der auf diese IP zeigt.</p></div>
+          ${d.pending.length ? `<p class="hint" style="margin-top:12px">${d.pending.length} E-Mail(s) warten auf einen erneuten Zustellversuch.</p>` : ''}`;
+        $('#dnsAgain').addEventListener('click', dnsBox);
+      };
       const help = () => {
         const m = $('#smtpForm [name=method]').value;
+        if (m === 'direct') {
+          $('#mState').innerHTML = mail.configured && mail.settings.method === 'direct' ? '<span class="ok">Eingerichtet.</span> Prüfe die DNS-Einträge und sende dann eine Testnachricht.' : 'Absenderadresse eintragen und speichern.';
+          if (mail.settings.method === 'direct' && mail.settings.fromEmail) dnsBox();
+          else $('#mHelp').innerHTML = '<h2>DNS-Einträge</h2><p>Nach dem Speichern erscheinen hier die Einträge, die du bei Strato anlegen musst.</p>';
+          return;
+        }
         $('#mState').innerHTML = mail.configured ? '<span class="ok">Eingerichtet.</span> Sende eine Testnachricht, um den Versand zu prüfen.' : (m === 'php' ? 'Noch nicht eingerichtet. Adresse der PHP-Datei und Absenderadresse sind Pflicht.' : 'Noch nicht eingerichtet. Server und Absenderadresse sind Pflicht.');
         $('#mHelp').innerHTML = m === 'php'
           ? '<h2>Gut zu wissen</h2><p>Die Mails kommen vom Strato-Server deiner Domain und landen dadurch nicht im Spam.</p><dl class="kv"><dt>Absender</dt><dd>muss ein Postfach deiner Strato-Domain sein</dd><dt>Adresse</dt><dd>immer mit https://</dd><dt>Sicherheit</dt><dd>ohne den Schlüssel verschickt die Datei nichts</dd></dl>'
@@ -746,7 +788,11 @@
       });
       $('#testBtn').addEventListener('click', async (e) => {
         $('#testErr').textContent = '';
-        try { const r = await busy(e.target, () => api('/mail/test', { body: { to: $('#testTo').value } })); toast(`Testnachricht an ${r.to} versendet`); } catch (err) { $('#testErr').textContent = err.message; }
+        try {
+          const r = await busy(e.target, () => api('/mail/test', { body: { to: $('#testTo').value } }));
+          if (r.queued) $('#testErr').textContent = `Noch nicht zugestellt, neuer Versuch in wenigen Minuten: ${r.note}`;
+          else toast(`Testnachricht an ${r.to} versendet`);
+        } catch (err) { $('#testErr').textContent = err.message; }
       });
     }
 

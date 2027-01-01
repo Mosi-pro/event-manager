@@ -6,6 +6,7 @@
  * Jede Mail wird als HTML (schlichtes, seriöses Layout) und als reiner Text verschickt.
  */
 const nodemailer = require('nodemailer');
+const { createDirect } = require('./direct-mail');
 
 const TEMPLATES = {
   zugang: {
@@ -97,9 +98,15 @@ const DEFAULTS = {
 const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fill = (tpl, vars) => String(tpl || '').replace(/\{\{\s*([a-z_]+)\s*\}\}/g, (m, k) => (vars[k] == null ? '' : String(vars[k])));
 
-function createMailer({ getSettings, getCompany, onLog }) {
+function createMailer({ getSettings, getCompany, onLog, getHelo, getDkim, queueFile }) {
   const cfg = () => Object.assign({}, DEFAULTS, getSettings() || {});
-  const configured = () => { const c = cfg(); return !!(c.fromEmail && (c.method === 'smtp' ? c.host : c.phpUrl && c.phpToken)); };
+  const configured = () => {
+    const c = cfg();
+    if (!c.fromEmail) return false;
+    if (c.method === 'direct') return true;
+    return !!(c.method === 'smtp' ? c.host : c.phpUrl && c.phpToken);
+  };
+  const direct = queueFile ? createDirect({ getCfg: cfg, getHelo: getHelo || (() => require('os').hostname()), getDkim: getDkim || (() => null), queueFile, onLog: (e) => onLog(e) }) : null;
 
   function template(id) {
     const base = TEMPLATES[id];
@@ -193,7 +200,14 @@ function createMailer({ getSettings, getCompany, onLog }) {
       entry.subject = m.subject;
       const fromName = c.fromName || (getCompany() || {}).name || 'Event Manager';
       const bcc = c.bccAdmin && c.adminEmail && c.adminEmail !== to ? c.adminEmail : undefined;
-      if (c.method === 'smtp') {
+      if (c.method === 'direct') {
+        const r = await direct.send({
+          from: { name: fromName, address: c.fromEmail }, to, replyTo: c.replyTo || undefined,
+          subject: m.subject, text: m.text, html: m.html, attachments,
+        }, { to, bcc, meta: { template: id, subject: m.subject, context: context || '' } });
+        if (!r.ok) throw new Error(r.error || 'Zustellung fehlgeschlagen');
+        if (r.queued) { entry.queued = true; entry.error = r.error; }
+      } else if (c.method === 'smtp') {
         await transport().sendMail({
           from: { name: fromName, address: c.fromEmail },
           to, replyTo: c.replyTo || undefined, bcc,
@@ -206,17 +220,18 @@ function createMailer({ getSettings, getCompany, onLog }) {
           attachments: (attachments || []).map((a) => ({ filename: a.filename, type: a.contentType || 'application/octet-stream', content: Buffer.from(a.content).toString('base64') })),
         });
       }
-      entry.ok = true;
+      entry.ok = !entry.queued;
     } catch (e) {
       entry.error = String(e.message || e).slice(0, 300);
     }
     onLog(entry);
-    return entry;
+    return entry.queued ? { ...entry, ok: true } : entry;
   }
 
   async function verify() {
     const c = cfg();
     if (!configured()) throw new Error(c.method === 'smtp' ? 'Bitte zuerst Server und Absenderadresse eintragen.' : 'Bitte zuerst die Adresse der PHP-Datei und die Absenderadresse eintragen.');
+    if (c.method === 'direct') return true;
     if (c.method === 'smtp') { await transport().verify(); return true; }
     const r = await viaPhp({ ping: true });
     if (!r.mail) throw new Error('Auf der Website ist die PHP-Funktion mail() abgeschaltet.');
@@ -224,7 +239,7 @@ function createMailer({ getSettings, getCompany, onLog }) {
     return true;
   }
 
-  return { TEMPLATES, DEFAULTS, cfg, configured, template, templates, render, send, verify };
+  return { TEMPLATES, DEFAULTS, cfg, configured, template, templates, render, send, verify, pending: () => (direct ? direct.pending() : []) };
 }
 
 /* ---------------------------------------------------------------------------

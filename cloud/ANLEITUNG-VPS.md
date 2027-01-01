@@ -53,22 +53,31 @@ der Kunde die Zugangsdaten automatisch per E-Mail. Vergessen ist kein Problem: �
 
 ## E-Mail-Versand
 
-Die Verwaltung verschickt E-Mails über deinen **Strato-Webspace mit PHP `mail()`** –
-ohne Mailserver-Zugangsdaten. Dafür liegt dort eine kleine PHP-Datei mit einem geheimen Schlüssel.
+Unter **Einstellungen → E-Mail-Versand** gibt es drei Wege:
 
-1. **Einstellungen → E-Mail-Versand** → „Über meine Website (PHP)“ → **Herunterladen** (`em-mail.php`).
-2. Die Datei bei Strato in den Webspace hochladen, z. B. in einen Ordner `mail`
-   (Strato-Dateimanager oder SFTP).
-3. Die Adresse eintragen, z. B. `https://www.mosi-media.de/mail/em-mail.php`.
-4. Als **Absenderadresse** ein Postfach deiner Strato-Domain eintragen (z. B. `hello@mosi-media.de`),
-   speichern und **Testnachricht senden**.
+### Direkt vom Server (ohne fremden Dienst)
 
-Die Mails kommen so vom Strato-Server deiner Domain und landen nicht im Spam. Ohne den Schlüssel
-verschickt die PHP-Datei nichts. Über **Schlüssel erneuern** machst du eine alte Datei unbrauchbar
-(danach neu herunterladen und hochladen).
+Die Verwaltung stellt jede Mail selbst beim Mailserver des Empfängers zu, signiert sie (DKIM)
+und versucht es bei vorübergehenden Ablehnungen automatisch später erneut (bis zu 2 Tage).
 
-Alternativ geht auch ein eigener SMTP-Server (Strato: `smtp.strato.de`, Port `465`, SSL,
-Benutzername = E-Mail-Adresse, Passwort des Postfachs).
+1. „Direkt vom Server“ wählen, **Absenderadresse** eintragen (z. B. `noreply@eventmanager.mosi-media.de`), **Speichern**.
+2. Rechts erscheinen drei **DNS-Einträge (SPF, DKIM, DMARC)**. Diese bei Strato unter
+   **Domains → Verwalten → DNS** als **TXT-Eintrag** anlegen – Name und Wert genau so übernehmen.
+   Gibt es schon einen SPF-Eintrag, diesen **ersetzen**.
+3. 15–60 Minuten warten, **DNS prüfen**, dann **Testnachricht senden**.
+4. Steht bei **Port 25** „blockiert“: beim Server-Anbieter (netcup) die Freischaltung von Port 25 anfragen.
+5. Optional, verbessert die Zustellung: bei netcup im Server Control Panel **rDNS** der IP auf einen
+   Namen setzen, der auf diese IP zeigt.
+
+Ohne die DNS-Einträge lehnen große Anbieter (Gmail, Outlook) die Mails ab oder legen sie in den Spam.
+
+### Über die Website (PHP)
+
+PHP-Datei herunterladen, bei Strato hochladen, Adresse eintragen.
+
+### SMTP-Server
+
+Strato: `smtp.strato.de`, Port `465`, SSL, Benutzername = E-Mail-Adresse, Passwort des Postfachs.
 
 Was automatisch verschickt wird (abschaltbar unter **Einstellungen → Automatik**):
 

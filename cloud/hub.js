@@ -29,6 +29,7 @@ const { signLicense, verifyLicense } = require('../server/license');
 const sec = require('../server/security');
 const totp = require('./totp');
 const { createMailer, phpScript } = require('./mail');
+const { newDkim, dnsReport } = require('./direct-mail');
 
 const ROOT = path.join(__dirname, '..');
 const DATA = path.resolve(process.env.EM_CLOUD_DATA || path.join(ROOT, 'cloud-data'));
@@ -41,6 +42,7 @@ const FILES = {
   reminders: path.join(DATA, 'erinnerungen.json'),
   audit: path.join(DATA, 'protokoll.jsonl'),
   mails: path.join(DATA, 'mails.jsonl'),
+  mailQueue: path.join(DATA, 'mail-warteschlange.json'),
   cert: path.join(DATA, 'hub-cert.json'),
   log: path.join(DATA, 'hub.log'),
 };
@@ -79,9 +81,13 @@ config.mail = config.mail || {};
 // Bestehende Installationen mit eingetragenem SMTP-Server behalten SMTP, neue nutzen PHP
 if (!config.mail.method) config.mail.method = config.mail.host ? 'smtp' : 'php';
 if (!/^[a-f0-9]{64}$/.test(config.mail.phpToken || '')) config.mail.phpToken = crypto.randomBytes(32).toString('hex');
+// DKIM-Schlüssel für den direkten Versand (wird einmal erzeugt und bleibt)
+const dkimNew = !config.mail.dkim || !config.mail.dkim.privateKey;
+if (dkimNew) config.mail.dkim = newDkim();
 config.security = Object.assign({ totpEnabled: false, totpSecret: '', totpLast: -1, sessionHours: 8 }, config.security || {});
 config.privacy = Object.assign({ auditDays: 90, mailLogDays: 365 }, config.privacy || {});
 const saveConfig = () => writeJson(FILES.config, config);
+if (dkimNew && fs.existsSync(FILES.config)) saveConfig();
 
 // ---------------------------------------------------------------- CLI
 if (process.argv.includes('--set-password')) {
@@ -143,9 +149,24 @@ function prune() {
 }
 
 // ---------------------------------------------------------------- E-Mail
+// Name, mit dem sich der Server bei anderen Mailservern meldet: Reverse-DNS der öffentlichen IP
+let heloName = os.hostname();
+async function refreshHelo() {
+  try {
+    const dnsP = require('dns').promises;
+    const host = config.publicHost || '';
+    const ip = require('net').isIPv4(host) ? host : host ? (await dnsP.resolve4(host))[0] : '';
+    const names = ip ? await dnsP.reverse(ip) : [];
+    heloName = names[0] || (host && !require('net').isIP(host) ? host : os.hostname());
+  } catch (_) { /* Standardname behalten */ }
+}
+refreshHelo();
 const mailer = createMailer({
   getSettings: () => config.mail,
   getCompany: () => config.company,
+  getHelo: () => heloName,
+  getDkim: () => config.mail.dkim,
+  queueFile: FILES.mailQueue,
   onLog: (e) => { try { fs.appendFileSync(FILES.mails, JSON.stringify(e) + '\n', { mode: 0o600 }); } catch (_) { /* */ } log(`E-Mail „${e.template}“ an ${e.to}: ${e.ok ? 'versendet' : 'fehlgeschlagen – ' + e.error}`); },
 });
 
@@ -657,7 +678,7 @@ api.post('/licenses/:id/revoke', wrap((req) => {
 // ------------------------------------------------ E-Mail
 api.get('/mail', wrap(() => {
   const c = mailer.cfg();
-  return { settings: { ...c, pass: undefined, passSet: !!c.pass, phpToken: undefined, templates: undefined }, configured: mailer.configured(), templates: mailer.templates() };
+  return { settings: { ...c, pass: undefined, passSet: !!c.pass, phpToken: undefined, dkim: undefined, templates: undefined }, configured: mailer.configured(), templates: mailer.templates(), pending: mailer.pending().length };
 }));
 api.put('/mail', wrap((req) => {
   const b = req.body || {};
@@ -665,7 +686,7 @@ api.put('/mail', wrap((req) => {
   for (const [k, max] of [['host', 200], ['user', 200], ['fromName', 80], ['fromEmail', 120], ['replyTo', 120], ['adminEmail', 120]]) if (b[k] !== undefined) m[k] = str(b[k], max);
   for (const k of ['fromEmail', 'replyTo', 'adminEmail']) if (!isEmail(m[k])) throw new HubError(400, 'Ungültige E-Mail-Adresse.');
   if (m.host && !/^[a-zA-Z0-9.-]+$/.test(m.host)) throw new HubError(400, 'Ungültiger SMTP-Server.');
-  if (b.method !== undefined) m.method = b.method === 'smtp' ? 'smtp' : 'php';
+  if (b.method !== undefined) m.method = ['smtp', 'direct'].includes(b.method) ? b.method : 'php';
   if (b.phpUrl !== undefined) {
     const u = str(b.phpUrl, 300);
     if (u) {
@@ -692,6 +713,14 @@ api.get('/mail/php-script', (req, res) => {
   res.setHeader('cache-control', 'no-store');
   res.end(phpScript(config.mail.phpToken));
 });
+api.get('/mail/dns', wrap(async () => {
+  const c = mailer.cfg();
+  if (!c.fromEmail) throw new HubError(400, 'Bitte zuerst eine Absenderadresse eintragen und speichern.');
+  if (!config.publicHost) throw new HubError(400, 'Bitte zuerst die öffentliche Adresse des Servers eintragen (Einstellungen → Server).');
+  await refreshHelo();
+  const r = await dnsReport({ fromEmail: c.fromEmail, publicHost: config.publicHost, dkim: config.mail.dkim });
+  return { ...r, helo: heloName, pending: mailer.pending() };
+}));
 api.post('/mail/php-token', wrap((req) => {
   config.mail.phpToken = crypto.randomBytes(32).toString('hex');
   saveConfig();
@@ -704,7 +733,7 @@ api.post('/mail/test', wrap(async (req) => {
   const r = await mailer.send({ to, template: 'frei', vars: mailVars(null, { anrede_name: config.company.owner || 'zusammen' }), override: { subject: 'Testnachricht aus der Kundenverwaltung', body: 'Guten Tag {{anrede_name}},\n\ndiese Testnachricht bestätigt, dass der E-Mail-Versand der Event-Manager-Kundenverwaltung funktioniert.' }, context: 'Test' });
   if (!r.ok) throw new HubError(400, r.error);
   audit(req, 'Test-E-Mail gesendet', to);
-  return { ok: true, to };
+  return { ok: true, to, queued: !!r.queued, note: r.queued ? r.error : '' };
 }));
 api.put('/mail/templates/:id', wrap((req) => {
   const id = req.params.id;
