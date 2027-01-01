@@ -63,7 +63,10 @@ const saveConfig = () => writeJson(FILES.config, config);
 // ---------------------------------------------------------------- Passwort setzen (CLI)
 if (process.argv.includes('--set-password')) {
   const rl = require('readline').createInterface({ input: process.stdin, output: process.stdout, terminal: true });
-  const ask = (q) => new Promise((r) => rl.question(q, r));
+  // Eingabe verdeckt: statt der getippten Zeichen wird nichts ausgegeben
+  let hidden = false;
+  rl._writeToOutput = (str) => { if (!hidden || /[\r\n]/.test(str)) process.stdout.write(hidden ? '\n' : str); };
+  const ask = (q) => new Promise((r) => { hidden = false; process.stdout.write(q); hidden = true; rl.question('', (v) => { hidden = false; r(v); }); });
   (async () => {
     const a = await ask('Neues Passwort für die Kundenverwaltung (mind. 10 Zeichen): ');
     const b = await ask('Wiederholen: ');
