@@ -30,7 +30,7 @@ und Lizenzen und startest oder stoppst die Bereiche.
    ssh root@85.214.10.20
    tar xzf EventManager-Cloud.tar.gz
    cd EventManager-Cloud
-   sudo bash cloud/install.sh
+   bash cloud/install.sh
    ```
    Das Skript fragt nach der öffentlichen IP-Adresse und nach einem Passwort für die Kundenverwaltung.
 3. Im Kundenmenü deines Anbieters (Strato, Hetzner, IONOS …) in der Firewall freigeben:
@@ -47,7 +47,7 @@ dem Kunden geben; vergessen ist kein Problem, über **Neuen Admin-Code vergeben*
 
 ## Update
 
-Neues Paket hochladen, entpacken und `sudo bash cloud/install.sh` erneut ausführen.
+Neues Paket hochladen, entpacken und `bash cloud/install.sh` erneut ausführen.
 Kundendaten, Lizenzen und Einstellungen in `/var/lib/eventmanager` bleiben erhalten.
 
 ## Wichtige Hinweise
@@ -71,4 +71,4 @@ Kundendaten, Lizenzen und Einstellungen in `/var/lib/eventmanager` bleiben erhal
 | Status | `systemctl status eventmanager-hub` |
 | Protokoll live | `journalctl -u eventmanager-hub -f` |
 | Neu starten | `systemctl restart eventmanager-hub` |
-| Passwort zurücksetzen | `sudo -u eventmanager EM_CLOUD_DATA=/var/lib/eventmanager node /opt/eventmanager/cloud/hub.js --set-password` |
+| Passwort zurücksetzen | `runuser -u eventmanager -- env EM_CLOUD_DATA=/var/lib/eventmanager node /opt/eventmanager/cloud/hub.js --set-password` |

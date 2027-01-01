@@ -14,7 +14,7 @@ HUB_PORT=8443
 PORTS=4001:4999
 
 say() { printf '\n\033[1m%s\033[0m\n' "$*"; }
-[ "$(id -u)" -eq 0 ] || { echo "Bitte mit sudo ausführen: sudo bash cloud/install.sh"; exit 1; }
+[ "$(id -u)" -eq 0 ] || { echo "Bitte als root ausführen: bash cloud/install.sh"; exit 1; }
 [ -f cloud/hub.js ] && [ -d web/dist ] || { echo "Bitte im entpackten Ordner EventManager-Cloud ausführen."; exit 1; }
 command -v apt-get >/dev/null || { echo "Dieses Skript unterstützt Ubuntu und Debian."; exit 1; }
 
@@ -53,11 +53,11 @@ if [ ! -f "$DATA/hub.json" ] || ! grep -q '"publicHost": "[^"]' "$DATA/hub.json"
   GUESS=$(hostname -I 2>/dev/null | awk '{print $1}')
   read -r -p "Öffentliche IP-Adresse oder Domain dieses Servers [$GUESS]: " HOSTIN
   HOSTIN=${HOSTIN:-$GUESS}
-  sudo -u "$USER_NAME" EM_CLOUD_DATA="$DATA" node "$APP/cloud/hub.js" --configure --public-host "$HOSTIN" --port "$HUB_PORT"
+  runuser -u "$USER_NAME" -- env EM_CLOUD_DATA="$DATA" node "$APP/cloud/hub.js" --configure --public-host "$HOSTIN" --port "$HUB_PORT"
 fi
 if ! grep -q '"passwordHash": "[^"]' "$DATA/hub.json" 2>/dev/null; then
   echo "Jetzt das Passwort für die Kundenverwaltung festlegen."
-  sudo -u "$USER_NAME" EM_CLOUD_DATA="$DATA" node "$APP/cloud/hub.js" --set-password
+  runuser -u "$USER_NAME" -- env EM_CLOUD_DATA="$DATA" node "$APP/cloud/hub.js" --set-password
 fi
 
 say "5/6  Dienst einrichten"
