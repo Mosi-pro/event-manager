@@ -39,7 +39,7 @@ und Lizenzen und startest oder stoppst die Bereiche.
    weil es selbst erstellt ist: „Erweitert“ → „Weiter zu …“.
 5. Unter **Einstellungen → Server & Lizenzschlüssel** den Inhalt von `lizenz-privat.pem` einfügen.
    Erst dann kannst du Lizenzen ausstellen.
-6. Unter **Einstellungen → E-Mail-Versand** dein Postfach eintragen (siehe unten) und eine Testnachricht senden.
+6. Unter **Einstellungen → E-Mail-Versand** den Versand einrichten (siehe unten) und eine Testnachricht senden.
 7. Unter **Einstellungen → Sicherheit** die Zwei-Faktor-Anmeldung einschalten.
 
 Die **Übersicht** zeigt, welche dieser Schritte noch offen sind.
@@ -53,18 +53,22 @@ der Kunde die Zugangsdaten automatisch per E-Mail. Vergessen ist kein Problem: �
 
 ## E-Mail-Versand
 
-Die Verwaltung verschickt E-Mails über dein eigenes Postfach (kein externer Dienst).
-Für ein Strato-Postfach unter **Einstellungen → E-Mail-Versand**:
+Die Verwaltung verschickt E-Mails über deinen **Strato-Webspace mit PHP `mail()`** –
+ohne Mailserver-Zugangsdaten. Dafür liegt dort eine kleine PHP-Datei mit einem geheimen Schlüssel.
 
-| Feld | Wert |
-|---|---|
-| SMTP-Server | `smtp.strato.de` |
-| Port | `465`, Verschlüsselung SSL/TLS |
-| Benutzername | die vollständige E-Mail-Adresse |
-| Passwort | das Passwort dieses Postfachs |
-| Absenderadresse | dieselbe E-Mail-Adresse |
+1. **Einstellungen → E-Mail-Versand** → „Über meine Website (PHP)“ → **Herunterladen** (`em-mail.php`).
+2. Die Datei bei Strato in den Webspace hochladen, z. B. in einen Ordner `mail`
+   (Strato-Dateimanager oder SFTP).
+3. Die Adresse eintragen, z. B. `https://www.mosi-media.de/mail/em-mail.php`.
+4. Als **Absenderadresse** ein Postfach deiner Strato-Domain eintragen (z. B. `hello@mosi-media.de`),
+   speichern und **Testnachricht senden**.
 
-Dann **Testnachricht senden**. Das Passwort wird nur auf deinem Server gespeichert.
+Die Mails kommen so vom Strato-Server deiner Domain und landen nicht im Spam. Ohne den Schlüssel
+verschickt die PHP-Datei nichts. Über **Schlüssel erneuern** machst du eine alte Datei unbrauchbar
+(danach neu herunterladen und hochladen).
+
+Alternativ geht auch ein eigener SMTP-Server (Strato: `smtp.strato.de`, Port `465`, SSL,
+Benutzername = E-Mail-Adresse, Passwort des Postfachs).
 
 Was automatisch verschickt wird (abschaltbar unter **Einstellungen → Automatik**):
 

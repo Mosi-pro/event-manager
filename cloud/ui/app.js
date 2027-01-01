@@ -166,6 +166,10 @@
     const [v, sub] = (location.hash.slice(1) || 'dashboard').split('/');
     const view = VIEWS[v] ? v : 'dashboard';
     stopPoll();
+    // Seitenwechsel (auch per Zurück-Taste) schließt offene Dialoge, ohne deren Rücksprung auszulösen
+    $$('body > .modal-bg:not(#modalBg)').forEach((l) => l.parentNode.removeChild(l));
+    if (!$('#modalBg').hidden) { onClose = null; closeModal(); }
+    openTenantId = null; tenantRefresh = null;
     $$('#nav button').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
     $('#crumb').textContent = VIEWS[view].label;
     $('#barRight').innerHTML = '';
@@ -323,7 +327,7 @@
         <hr class="sep" style="margin-top:4px" />
         <label class="check"><input type="checkbox" name="lic" ${ov.keyPresent ? 'checked' : 'disabled'} /><span>Lizenz direkt ausstellen<small>${ov.keyPresent ? 'Ohne Lizenz läuft der Bereich als Testversion (max. 10 Teilnehmer).' : 'Der private Lizenzschlüssel ist noch nicht hinterlegt.'}</small></span></label>
         <div id="ntLic">${licenseFields('l_')}</div>
-        <label class="check"><input type="checkbox" name="sendMail" ${canMail && ov.autoWelcome ? 'checked' : ''} ${canMail ? '' : 'disabled'} /><span>Zugangsdaten per E-Mail an den Kunden senden<small>${canMail ? 'Enthält Adressen, Admin-Code und eine kurze Anleitung (Vorlage „Zugangsdaten“).' : 'Der E-Mail-Versand ist noch nicht eingerichtet (Einstellungen → E-Mail).'}</small></span></label>
+        <label class="check"><input type="checkbox" name="sendMail" ${canMail && ov.autoWelcome ? 'checked' : ''} ${canMail ? '' : 'disabled'} /><span>Zugangsdaten per E-Mail an den Kunden senden<small>${canMail ? 'Enthält Adressen, Admin-Code und eine kurze Anleitung (Vorlage „Zugangsdaten“).' : 'Der E-Mail-Versand ist noch nicht eingerichtet (Einstellungen → E-Mail-Versand).'}</small></span></label>
         <p class="err" id="ntErr"></p></form>`,
       foot: '<button class="btn" data-close>Abbrechen</button><button class="btn primary" id="ntSave">Kunde anlegen</button>',
     });
@@ -678,27 +682,67 @@
     }
 
     if (tab === 'mail') {
-      body.innerHTML = `<div class="cols"><form class="card" id="smtpForm"><h2>Postausgangsserver (SMTP)</h2><p>Die Zugangsdaten deines E-Mail-Postfachs. Sie werden nur auf diesem Server gespeichert.</p>
+      const php = ms.method !== 'smtp';
+      body.innerHTML = `<div class="cols"><form class="card" id="smtpForm"><h2>Versandweg</h2><p>Wie die Verwaltung E-Mails verschickt.</p>
+        <div class="seg" id="mMethod" style="margin-bottom:18px"><button type="button" data-m="php" class="${php ? 'on' : ''}">Über meine Website (PHP)</button><button type="button" data-m="smtp" class="${php ? '' : 'on'}">Eigener SMTP-Server</button></div>
+        <input type="hidden" name="method" value="${php ? 'php' : 'smtp'}" />
+        <div data-pane="php" ${php ? '' : 'hidden'}>
+          <p class="dim" style="font-size:14px">Die E-Mails werden über deinen Webspace (z. B. Strato) mit PHP <code>mail()</code> verschickt – ohne Postfach-Passwort. Dafür liegt dort eine kleine PHP-Datei mit einem geheimen Schlüssel.</p>
+          <div class="steps" style="margin:14px 0">
+            <div class="step"><span class="dot">1</span><div>PHP-Datei herunterladen<div class="hint" style="margin:0">Enthält deinen persönlichen Schlüssel.</div></div><a class="btn sm" href="/api/mail/php-script" download>Herunterladen</a></div>
+            <div class="step"><span class="dot">2</span><div>Bei Strato in den Webspace hochladen<div class="hint" style="margin:0">Z. B. per SFTP oder im Strato-Dateimanager in einen Ordner <code>mail</code>.</div></div></div>
+            <div class="step"><span class="dot">3</span><div>Adresse unten eintragen, speichern und Testnachricht senden</div></div>
+          </div>
+          <label class="field"><span>Adresse der PHP-Datei</span><input class="input" name="phpUrl" value="${esc(ms.phpUrl)}" placeholder="https://www.mosi-media.de/mail/em-mail.php" /></label>
+          <p class="hint">Schlüssel erneuern (z. B. wenn die Datei in falsche Hände geraten ist) – danach die Datei neu herunterladen und hochladen. <button class="btn sm ghost" type="button" id="newToken">Schlüssel erneuern</button></p>
+        </div>
+        <div data-pane="smtp" ${php ? 'hidden' : ''}>
         <div class="grid"><label class="field"><span>SMTP-Server</span><input class="input" name="host" value="${esc(ms.host)}" placeholder="smtp.strato.de" /></label>
         <label class="field"><span>Port</span><input class="input" name="port" type="number" value="${esc(ms.port)}" /></label>
         <label class="field"><span>Verschlüsselung</span><select class="input" name="security"><option value="ssl" ${ms.security === 'ssl' ? 'selected' : ''}>SSL/TLS (Port 465)</option><option value="starttls" ${ms.security === 'starttls' ? 'selected' : ''}>STARTTLS (Port 587)</option></select></label>
         <label class="field"><span>Benutzername</span><input class="input" name="user" value="${esc(ms.user)}" autocomplete="off" placeholder="meist die E-Mail-Adresse" /></label>
         <label class="field full"><span>Passwort</span><input class="input" type="password" name="pass" autocomplete="new-password" placeholder="${ms.passSet ? '•••••••• gespeichert – nur zum Ändern ausfüllen' : 'Passwort des Postfachs'}" /></label></div>
+        </div>
         <hr class="sep" style="margin-top:0" /><div class="grid">
         <label class="field"><span>Absendername</span><input class="input" name="fromName" value="${esc(ms.fromName)}" /></label>
-        <label class="field"><span>Absenderadresse</span><input class="input" type="email" name="fromEmail" value="${esc(ms.fromEmail)}" placeholder="hello@mosi-media.de" /></label>
+        <label class="field"><span>Absenderadresse</span><input class="input" type="email" name="fromEmail" value="${esc(ms.fromEmail)}" placeholder="hello@mosi-media.de" /><small>Eine Adresse deiner eigenen Domain.</small></label>
         <label class="field"><span>Antworten an (optional)</span><input class="input" type="email" name="replyTo" value="${esc(ms.replyTo)}" /></label>
         <label class="field"><span>Deine Adresse für Kopien</span><input class="input" type="email" name="adminEmail" value="${esc(ms.adminEmail)}" /></label></div>
         <label class="check"><input type="checkbox" name="bccAdmin" ${ms.bccAdmin ? 'checked' : ''} /><span>Bei jeder Kunden-E-Mail eine Kopie (BCC) an mich senden<small>So hast du alle versendeten Nachrichten auch in deinem Postfach.</small></span></label>
         <div class="form-foot"><button class="btn primary">Speichern</button><span class="ok" id="smtpOk"></span></div></form>
-        <div class="stack"><div class="card"><h2>Status</h2><p>${mail.configured ? '<span class="ok">Eingerichtet.</span> Sende eine Testnachricht, um die Verbindung zu prüfen.' : 'Noch nicht eingerichtet. Server und Absenderadresse sind Pflicht.'}</p>
+        <div class="stack"><div class="card"><h2>Status</h2><p id="mState"></p>
           <label class="field"><span>Testnachricht an</span><input class="input" type="email" id="testTo" value="${esc(ms.adminEmail || ms.fromEmail)}" /></label>
           <button class="btn" id="testBtn" ${mail.configured ? '' : 'disabled'}>Testnachricht senden</button><p class="err" id="testErr"></p></div>
-          <div class="card"><h2>Werte für Strato</h2><p>Bei einem Strato-Postfach:</p><dl class="kv"><dt>SMTP-Server</dt><dd class="mono">smtp.strato.de</dd><dt>Port</dt><dd>465 (SSL/TLS)</dd><dt>Benutzername</dt><dd>vollständige E-Mail-Adresse</dd><dt>Passwort</dt><dd>Passwort des Postfachs</dd></dl></div></div></div>`;
+          <div class="card" id="mHelp"></div></div></div>`;
+      const help = () => {
+        const m = $('#smtpForm [name=method]').value;
+        $('#mState').innerHTML = mail.configured ? '<span class="ok">Eingerichtet.</span> Sende eine Testnachricht, um den Versand zu prüfen.' : (m === 'php' ? 'Noch nicht eingerichtet. Adresse der PHP-Datei und Absenderadresse sind Pflicht.' : 'Noch nicht eingerichtet. Server und Absenderadresse sind Pflicht.');
+        $('#mHelp').innerHTML = m === 'php'
+          ? '<h2>Gut zu wissen</h2><p>Die Mails kommen vom Strato-Server deiner Domain und landen dadurch nicht im Spam.</p><dl class="kv"><dt>Absender</dt><dd>muss ein Postfach deiner Strato-Domain sein</dd><dt>Adresse</dt><dd>immer mit https://</dd><dt>Sicherheit</dt><dd>ohne den Schlüssel verschickt die Datei nichts</dd></dl>'
+          : '<h2>Werte für Strato</h2><p>Bei einem Strato-Postfach:</p><dl class="kv"><dt>SMTP-Server</dt><dd class="mono">smtp.strato.de</dd><dt>Port</dt><dd>465 (SSL/TLS)</dd><dt>Benutzername</dt><dd>vollständige E-Mail-Adresse</dd><dt>Passwort</dt><dd>Passwort des Postfachs</dd></dl>';
+      };
+      help();
+      $('#mMethod').addEventListener('click', (e) => {
+        const b = e.target.closest('button'); if (!b) return;
+        $$('#mMethod button').forEach((x) => x.classList.toggle('on', x === b));
+        $('#smtpForm [name=method]').value = b.dataset.m;
+        $$('#smtpForm [data-pane]').forEach((p) => { p.hidden = p.dataset.pane !== b.dataset.m; });
+        help();
+      });
+      $('#newToken').addEventListener('click', async () => {
+        if (!await ask({ title: 'Schlüssel erneuern?', text: 'Die PHP-Datei auf deiner Website funktioniert danach nicht mehr, bis du die neue Datei hochgeladen hast.', label: 'Erneuern', danger: true })) return;
+        try { await api('/mail/php-token', { method: 'POST' }); toast('Neuer Schlüssel erzeugt – bitte die PHP-Datei neu herunterladen und hochladen'); } catch (err) { fail(err); }
+      });
       $('#smtpForm').addEventListener('submit', async (e) => {
         e.preventDefault();
         const v = form(e.target); v.bccAdmin = !!v.bccAdmin; if (!v.pass) delete v.pass;
-        try { await api('/mail', { method: 'PUT', body: v }); saved('#smtpOk'); e.target.elements.pass.value = ''; const x = await api('/mail'); mail = x; $('#testBtn').disabled = !x.configured; } catch (err) { fail(err); }
+        try {
+          await api('/mail', { method: 'PUT', body: v });
+          saved('#smtpOk'); e.target.elements.pass.value = '';
+          mail = await api('/mail');
+          $('#smtpForm [name=phpUrl]').value = mail.settings.phpUrl || '';
+          $('#testBtn').disabled = !mail.configured; help();
+        } catch (err) { fail(err); }
       });
       $('#testBtn').addEventListener('click', async (e) => {
         $('#testErr').textContent = '';

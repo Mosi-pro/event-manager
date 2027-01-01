@@ -28,7 +28,7 @@ const QRCode = require('qrcode');
 const { signLicense, verifyLicense } = require('../server/license');
 const sec = require('../server/security');
 const totp = require('./totp');
-const { createMailer } = require('./mail');
+const { createMailer, phpScript } = require('./mail');
 
 const ROOT = path.join(__dirname, '..');
 const DATA = path.resolve(process.env.EM_CLOUD_DATA || path.join(ROOT, 'cloud-data'));
@@ -76,6 +76,9 @@ config.company = Object.assign({
   email: 'hello@mosi-media.de', phone: '', web: '',
 }, config.company || {});
 config.mail = config.mail || {};
+// Bestehende Installationen mit eingetragenem SMTP-Server behalten SMTP, neue nutzen PHP
+if (!config.mail.method) config.mail.method = config.mail.host ? 'smtp' : 'php';
+if (!/^[a-f0-9]{64}$/.test(config.mail.phpToken || '')) config.mail.phpToken = crypto.randomBytes(32).toString('hex');
 config.security = Object.assign({ totpEnabled: false, totpSecret: '', totpLast: -1, sessionHours: 8 }, config.security || {});
 config.privacy = Object.assign({ auditDays: 90, mailLogDays: 365 }, config.privacy || {});
 const saveConfig = () => writeJson(FILES.config, config);
@@ -654,7 +657,7 @@ api.post('/licenses/:id/revoke', wrap((req) => {
 // ------------------------------------------------ E-Mail
 api.get('/mail', wrap(() => {
   const c = mailer.cfg();
-  return { settings: { ...c, pass: undefined, passSet: !!c.pass, templates: undefined }, configured: mailer.configured(), templates: mailer.templates() };
+  return { settings: { ...c, pass: undefined, passSet: !!c.pass, phpToken: undefined, templates: undefined }, configured: mailer.configured(), templates: mailer.templates() };
 }));
 api.put('/mail', wrap((req) => {
   const b = req.body || {};
@@ -662,6 +665,18 @@ api.put('/mail', wrap((req) => {
   for (const [k, max] of [['host', 200], ['user', 200], ['fromName', 80], ['fromEmail', 120], ['replyTo', 120], ['adminEmail', 120]]) if (b[k] !== undefined) m[k] = str(b[k], max);
   for (const k of ['fromEmail', 'replyTo', 'adminEmail']) if (!isEmail(m[k])) throw new HubError(400, 'Ungültige E-Mail-Adresse.');
   if (m.host && !/^[a-zA-Z0-9.-]+$/.test(m.host)) throw new HubError(400, 'Ungültiger SMTP-Server.');
+  if (b.method !== undefined) m.method = b.method === 'smtp' ? 'smtp' : 'php';
+  if (b.phpUrl !== undefined) {
+    const u = str(b.phpUrl, 300);
+    if (u) {
+      let url;
+      try { url = new URL(/^https?:\/\//i.test(u) ? u : 'https://' + u); } catch (_) { throw new HubError(400, 'Ungültige Adresse der PHP-Datei.'); }
+      const local = ['localhost', '127.0.0.1'].includes(url.hostname);
+      if (url.protocol !== 'https:' && !local) throw new HubError(400, 'Die Adresse der PHP-Datei muss mit https:// beginnen.');
+      if (url.username || url.password) throw new HubError(400, 'Ungültige Adresse der PHP-Datei.');
+      m.phpUrl = url.href;
+    } else m.phpUrl = '';
+  }
   if (b.port !== undefined) { const p = Number(b.port); if (!Number.isInteger(p) || p < 1 || p > 65535) throw new HubError(400, 'Ungültiger Port'); m.port = p; }
   if (b.security !== undefined) m.security = ['ssl', 'starttls'].includes(b.security) ? b.security : 'ssl';
   if (b.pass) m.pass = String(b.pass).slice(0, 300);
@@ -670,8 +685,21 @@ api.put('/mail', wrap((req) => {
   saveConfig();
   audit(req, 'E-Mail-Einstellungen geändert');
 }));
+api.get('/mail/php-script', (req, res) => {
+  audit(req, 'PHP-Datei für den E-Mail-Versand heruntergeladen');
+  res.setHeader('content-type', 'application/octet-stream');
+  res.setHeader('content-disposition', 'attachment; filename="em-mail.php"');
+  res.setHeader('cache-control', 'no-store');
+  res.end(phpScript(config.mail.phpToken));
+});
+api.post('/mail/php-token', wrap((req) => {
+  config.mail.phpToken = crypto.randomBytes(32).toString('hex');
+  saveConfig();
+  audit(req, 'Neuer Schlüssel für den E-Mail-Versand erzeugt');
+  return { ok: true };
+}));
 api.post('/mail/test', wrap(async (req) => {
-  try { await mailer.verify(); } catch (e) { throw new HubError(400, 'Verbindung zum Mailserver fehlgeschlagen: ' + e.message); }
+  try { await mailer.verify(); } catch (e) { throw new HubError(400, (mailer.cfg().method === 'smtp' ? 'Verbindung zum Mailserver fehlgeschlagen: ' : 'Versand über die Website nicht möglich: ') + e.message); }
   const to = str((req.body || {}).to, 120) || mailer.cfg().adminEmail || mailer.cfg().fromEmail;
   const r = await mailer.send({ to, template: 'frei', vars: mailVars(null, { anrede_name: config.company.owner || 'zusammen' }), override: { subject: 'Testnachricht aus der Kundenverwaltung', body: 'Guten Tag {{anrede_name}},\n\ndiese Testnachricht bestätigt, dass der E-Mail-Versand der Event-Manager-Kundenverwaltung funktioniert.' }, context: 'Test' });
   if (!r.ok) throw new HubError(400, r.error);

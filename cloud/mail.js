@@ -87,6 +87,7 @@ Nach Ablauf läuft der Event Manager als Testversion mit höchstens 10 Teilnehme
 };
 
 const DEFAULTS = {
+  method: 'php', phpUrl: '', phpToken: '',
   host: '', port: 465, security: 'ssl', user: '', pass: '',
   fromName: 'MOSI Media', fromEmail: '', replyTo: '', adminEmail: '', bccAdmin: true,
   autoWelcome: true, remindersEnabled: true, reminderDays: [30, 7],
@@ -98,7 +99,7 @@ const fill = (tpl, vars) => String(tpl || '').replace(/\{\{\s*([a-z_]+)\s*\}\}/g
 
 function createMailer({ getSettings, getCompany, onLog }) {
   const cfg = () => Object.assign({}, DEFAULTS, getSettings() || {});
-  const configured = () => { const c = cfg(); return !!(c.host && c.fromEmail); };
+  const configured = () => { const c = cfg(); return !!(c.fromEmail && (c.method === 'smtp' ? c.host : c.phpUrl && c.phpToken)); };
 
   function template(id) {
     const base = TEMPLATES[id];
@@ -156,6 +157,31 @@ function createMailer({ getSettings, getCompany, onLog }) {
     });
   }
 
+  /** Versand über das PHP-Skript auf dem Webspace (PHP mail()). */
+  async function viaPhp(payload) {
+    const c = cfg();
+    let res;
+    try {
+      res = await fetch(c.phpUrl, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-em-token': c.phpToken },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(25000),
+        redirect: 'error',
+      });
+    } catch (e) {
+      throw new Error(`Website nicht erreichbar (${(e.cause && e.cause.code) || e.name || e.message})`);
+    }
+    let data = null;
+    try { data = await res.json(); } catch (_) { /* */ }
+    if (!data) {
+      if (res.status === 404) throw new Error('PHP-Datei nicht gefunden – Adresse prüfen.');
+      throw new Error(`Die Website antwortet nicht wie erwartet (HTTP ${res.status}). Läuft dort PHP?`);
+    }
+    if (!data.ok) throw new Error(data.error || `Fehler ${res.status}`);
+    return data;
+  }
+
   /** Versendet eine Mail. Gibt { ok, error } zurück und protokolliert. */
   async function send({ to, template: id, vars = {}, override, attachments, context }) {
     const c = cfg();
@@ -165,12 +191,21 @@ function createMailer({ getSettings, getCompany, onLog }) {
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(to || ''))) throw new Error('Keine gültige Empfängeradresse.');
       const m = render(id, vars, override);
       entry.subject = m.subject;
-      await transport().sendMail({
-        from: { name: c.fromName || (getCompany() || {}).name || 'Event Manager', address: c.fromEmail },
-        to, replyTo: c.replyTo || undefined,
-        bcc: c.bccAdmin && c.adminEmail && c.adminEmail !== to ? c.adminEmail : undefined,
-        subject: m.subject, text: m.text, html: m.html, attachments,
-      });
+      const fromName = c.fromName || (getCompany() || {}).name || 'Event Manager';
+      const bcc = c.bccAdmin && c.adminEmail && c.adminEmail !== to ? c.adminEmail : undefined;
+      if (c.method === 'smtp') {
+        await transport().sendMail({
+          from: { name: fromName, address: c.fromEmail },
+          to, replyTo: c.replyTo || undefined, bcc,
+          subject: m.subject, text: m.text, html: m.html, attachments,
+        });
+      } else {
+        await viaPhp({
+          to, bcc: bcc || '', replyTo: c.replyTo || '', fromName, fromEmail: c.fromEmail,
+          subject: m.subject, text: m.text, html: m.html,
+          attachments: (attachments || []).map((a) => ({ filename: a.filename, type: a.contentType || 'application/octet-stream', content: Buffer.from(a.content).toString('base64') })),
+        });
+      }
       entry.ok = true;
     } catch (e) {
       entry.error = String(e.message || e).slice(0, 300);
@@ -180,12 +215,28 @@ function createMailer({ getSettings, getCompany, onLog }) {
   }
 
   async function verify() {
-    if (!configured()) throw new Error('Bitte zuerst Server und Absenderadresse eintragen.');
-    await transport().verify();
+    const c = cfg();
+    if (!configured()) throw new Error(c.method === 'smtp' ? 'Bitte zuerst Server und Absenderadresse eintragen.' : 'Bitte zuerst die Adresse der PHP-Datei und die Absenderadresse eintragen.');
+    if (c.method === 'smtp') { await transport().verify(); return true; }
+    const r = await viaPhp({ ping: true });
+    if (!r.mail) throw new Error('Auf der Website ist die PHP-Funktion mail() abgeschaltet.');
+    if (Number(r.version) < PHP_VERSION) throw new Error('Die PHP-Datei auf der Website ist veraltet – bitte neu herunterladen und hochladen.');
     return true;
   }
 
   return { TEMPLATES, DEFAULTS, cfg, configured, template, templates, render, send, verify };
 }
 
-module.exports = { createMailer, TEMPLATES, DEFAULTS, fill };
+/* ---------------------------------------------------------------------------
+ * PHP-Datei für den Webspace: nimmt Aufträge der Kundenverwaltung entgegen und
+ * versendet sie mit PHP mail() über die eigene Domain. Der Schlüssel wird beim
+ * Herunterladen eingesetzt; ohne ihn verschickt die Datei nichts.
+ * ------------------------------------------------------------------------- */
+const PHP_VERSION = 1;
+function phpScript(token) {
+  if (!/^[a-f0-9]{64}$/.test(token)) throw new Error('Ungültiger Schlüssel');
+  const src = require('fs').readFileSync(require('path').join(__dirname, 'em-mail.php'), 'utf8');
+  return src.replace('__EM_TOKEN__', token).replace('__EM_VERSION__', String(PHP_VERSION));
+}
+
+module.exports = { createMailer, TEMPLATES, DEFAULTS, fill, phpScript, PHP_VERSION };

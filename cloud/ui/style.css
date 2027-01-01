@@ -221,3 +221,4 @@ td.act { text-align: right; white-space: nowrap; }
   .modal-head, .modal-body, .modal-foot { padding-left: 18px; padding-right: 18px; }
   .tabs { padding: 0 18px; }
 }
+.step .dot { font-size: 12px; }
