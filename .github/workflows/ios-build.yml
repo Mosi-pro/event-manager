@@ -10,6 +10,9 @@ on:
       - 'mobile/**'
       - '.github/workflows/ios-build.yml'
 
+permissions:
+  contents: write
+
 jobs:
   ios:
     runs-on: macos-15
@@ -66,3 +69,14 @@ jobs:
           name: EventManager-iOS
           path: mobile/ios/App/EventManager-unsigned.ipa
           retention-days: 30
+
+      - name: Als Release bereitstellen (direkter Download)
+        working-directory: mobile/ios/App
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="ios-build-${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" EventManager-unsigned.ipa \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            --title "iOS-App Build ${GITHUB_RUN_NUMBER}" \
+            --notes "Unsignierte IPA zum Aufspielen mit Sideloadly."
