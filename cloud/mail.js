@@ -167,25 +167,59 @@ function createMailer({ getSettings, getCompany, onLog, getHelo, getDkim, queueF
   /** Versand über das PHP-Skript auf dem Webspace (PHP mail()). */
   async function viaPhp(payload) {
     const c = cfg();
+    const sameSite = (a, b) => a.replace(/^www\./, '') === b.replace(/^www\./, '');
+    let url = c.phpUrl;
     let res;
-    try {
-      res = await fetch(c.phpUrl, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-em-token': c.phpToken },
-        body: JSON.stringify(payload),
-        signal: AbortSignal.timeout(25000),
-        redirect: 'error',
-      });
-    } catch (e) {
-      throw new Error(`Website nicht erreichbar (${(e.cause && e.cause.code) || e.name || e.message})`);
+    let text = '';
+    // Weiterleitungen (z. B. ohne/mit www, http → https) selbst folgen, aber nur innerhalb derselben Domain,
+    // damit der Schlüssel nie an eine fremde Adresse geht
+    for (let hop = 0; hop < 4; hop++) {
+      try {
+        res = await fetch(url, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'x-em-token': c.phpToken },
+          body: JSON.stringify(payload),
+          signal: AbortSignal.timeout(25000),
+          redirect: 'manual',
+        });
+      } catch (e) {
+        const code = (e.cause && e.cause.code) || e.name || e.message;
+        const why = {
+          ENOTFOUND: 'die Adresse existiert nicht – Tippfehler?',
+          ECONNREFUSED: 'die Website lehnt die Verbindung ab',
+          TimeoutError: 'keine Antwort innerhalb von 25 Sekunden',
+          CERT_HAS_EXPIRED: 'das Zertifikat der Website ist abgelaufen',
+          ERR_TLS_CERT_ALTNAME_INVALID: 'das Zertifikat passt nicht zur Adresse – mit bzw. ohne „www“ versuchen',
+          DEPTH_ZERO_SELF_SIGNED_CERT: 'die Website hat kein gültiges Zertifikat',
+        }[code];
+        throw new Error(`Website nicht erreichbar: ${why || code}`);
+      }
+      if (res.status >= 300 && res.status < 400 && res.headers.get('location')) {
+        const next = new URL(res.headers.get('location'), url);
+        const cur = new URL(url);
+        if (!sameSite(next.hostname, cur.hostname) || !['https:', 'http:'].includes(next.protocol)) {
+          throw new Error(`Die Adresse leitet auf eine andere Domain weiter (${next.hostname}) – bitte die endgültige Adresse eintragen.`);
+        }
+        if (next.protocol !== 'https:' && !['localhost', '127.0.0.1'].includes(next.hostname)) throw new Error('Die Website leitet auf eine unverschlüsselte Adresse weiter.');
+        url = next.href;
+        continue;
+      }
+      break;
     }
+    text = await res.text().catch(() => '');
     let data = null;
-    try { data = await res.json(); } catch (_) { /* */ }
+    try { data = JSON.parse(text); } catch (_) { /* */ }
     if (!data) {
-      if (res.status === 404) throw new Error('PHP-Datei nicht gefunden – Adresse prüfen.');
-      throw new Error(`Die Website antwortet nicht wie erwartet (HTTP ${res.status}). Läuft dort PHP?`);
+      if (res.status >= 300 && res.status < 400) throw new Error('Zu viele Weiterleitungen – bitte die Adresse prüfen.');
+      if (res.status === 404) throw new Error(`PHP-Datei nicht gefunden (${url}) – liegt sie im richtigen Ordner?`);
+      if (/^\s*<\?php/.test(text)) throw new Error('Auf dem Webspace läuft kein PHP – die Datei wird nur als Text ausgeliefert. Ist PHP in deinem Strato-Paket enthalten und aktiviert?');
+      if (res.status === 403) throw new Error('Der Webspace verweigert den Zugriff auf die Datei (HTTP 403) – Dateirechte oder .htaccess prüfen.');
+      if (res.status === 405 || res.status === 501) throw new Error(`Der Webspace nimmt keine Anfragen an diese Datei an (HTTP ${res.status}) – läuft dort PHP?`);
+      if (res.status >= 500) throw new Error(`PHP-Fehler auf dem Webspace (HTTP ${res.status}) – PHP-Version im Strato-Paket auf 8.x stellen.`);
+      throw new Error(`Die Website antwortet nicht wie erwartet (HTTP ${res.status}): ${text.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120)}`);
     }
     if (!data.ok) throw new Error(data.error || `Fehler ${res.status}`);
+    if (url !== c.phpUrl && typeof getSettings() === 'object') getSettings().phpUrl = url; // künftig direkt die richtige Adresse
     return data;
   }
 
