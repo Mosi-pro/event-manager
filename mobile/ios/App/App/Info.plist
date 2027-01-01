@@ -47,8 +47,6 @@
 	<dict>
 		<key>NSAllowsArbitraryLoads</key>
 		<true/>
-		<key>NSAllowsLocalNetworking</key>
-		<true/>
 	</dict>
 	<key>NSCameraUsageDescription</key>
 	<string>Die Kamera wird zum Scannen von QR-Codes (Zugang und Schicht-Check-in) verwendet.</string>
